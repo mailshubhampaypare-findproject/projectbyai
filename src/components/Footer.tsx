@@ -1,6 +1,6 @@
 import { Link, useLocation } from "@tanstack/react-router";
 import { BrandLogo } from "@/components/BrandLogo";
-import { Instagram, Youtube, Linkedin } from "lucide-react";
+import { Instagram, Youtube, Linkedin, Mail } from "lucide-react";
 
 export default function Footer() {
   const location = useLocation();
@@ -46,6 +46,15 @@ export default function Footer() {
               className="h-8 w-8 rounded-full bg-accent hover:bg-primary hover:text-primary-foreground flex items-center justify-center transition-all text-muted-foreground"
             >
               <Linkedin className="h-4 w-4" />
+            </a>
+          </div>
+          <div className="pt-1">
+            <a
+              href="mailto:contact@projectbyai.com"
+              className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors font-medium"
+            >
+              <Mail className="h-3.5 w-3.5" />
+              <span>contact@projectbyai.com</span>
             </a>
           </div>
         </div>

@@ -69,18 +69,28 @@ function ContactUs() {
           </p>
 
           <div className="space-y-4 pt-4">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+            <div className="flex items-start gap-3">
+              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0 mt-0.5">
                 <Mail className="h-5 w-5" />
               </div>
-              <div>
+              <div className="space-y-1">
                 <p className="text-xs text-muted-foreground">Email us</p>
-                <a
-                  href="mailto:project.findproject@gmail.com"
-                  className="text-sm font-semibold text-slate-800 hover:text-primary transition-colors"
-                >
-                  project.findproject@gmail.com
-                </a>
+                <div>
+                  <a
+                    href="mailto:project.findproject@gmail.com"
+                    className="text-sm font-semibold text-slate-800 hover:text-primary transition-colors block"
+                  >
+                    project.findproject@gmail.com
+                  </a>
+                </div>
+                <div>
+                  <a
+                    href="mailto:contact@projectbyai.com"
+                    className="text-sm font-semibold text-slate-800 hover:text-primary transition-colors block"
+                  >
+                    contact@projectbyai.com
+                  </a>
+                </div>
               </div>
             </div>
           </div>
