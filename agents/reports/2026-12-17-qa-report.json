@@ -1,0 +1,310 @@
+{
+  "agent": "Agent 1 — Website QA & Security Tester",
+  "date": "2026-12-17",
+  "generatedAt": "17/12/2026, 2:08:32 pm IST",
+  "siteUrl": "https://www.projectbyai.com",
+  "overallStatus": "WARN_SECURITY",
+  "buildResult": {
+    "ok": true,
+    "skipped": false,
+    "summary": "vite client + SSR Nitro build succeeded (0 errors)"
+  },
+  "missingJsxImports": [],
+  "securityFindings": [
+    {
+      "id": "SEC-001",
+      "severity": "HIGH",
+      "title": "Hardcoded admin credentials in client-accessible route",
+      "file": "src/routes/admin.tsx:281",
+      "recommendation": "Move admin authentication to server-side verified Supabase Auth / JWT claims + env secrets instead of hardcoded constants + sessionStorage."
+    },
+    {
+      "id": "SEC-001",
+      "severity": "HIGH",
+      "title": "Hardcoded admin credentials in client-accessible route",
+      "file": "src/routes/admin.tsx:282",
+      "recommendation": "Move admin authentication to server-side verified Supabase Auth / JWT claims + env secrets instead of hardcoded constants + sessionStorage."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/components/ui/chart.tsx:73",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/__root.tsx:112",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/_authenticated/dashboard/prebuilt/$slug.tsx:226",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/_authenticated/dashboard/prebuilt/index.tsx:94",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/_authenticated/dashboard/project.$id.tsx:1137",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/admin.tsx:1533",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/admin.tsx:2389",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/admin.tsx:2399",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/blog/$slug.tsx:93",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/projects.$slug.tsx:154",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/projects.$slug.tsx:190",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-003",
+      "severity": "MEDIUM",
+      "title": "dangerouslySetInnerHTML usage (XSS review needed)",
+      "file": "src/routes/projects.index.tsx:153",
+      "recommendation": "Sanitize untrusted HTML (e.g., DOMPurify / strict allowlist) before injecting into DOM."
+    },
+    {
+      "id": "SEC-004",
+      "severity": "HIGH",
+      "title": "Service role key referenced inside src/routes client code",
+      "file": "src/routes/admin.tsx:541",
+      "recommendation": "Keep SUPABASE_SERVICE_ROLE_KEY strictly inside server functions (*.functions.ts) or agents/scripts."
+    },
+    {
+      "id": "SEC-004",
+      "severity": "HIGH",
+      "title": "Service role key referenced inside src/routes client code",
+      "file": "src/routes/admin.tsx:542",
+      "recommendation": "Keep SUPABASE_SERVICE_ROLE_KEY strictly inside server functions (*.functions.ts) or agents/scripts."
+    },
+    {
+      "id": "SEC-004",
+      "severity": "HIGH",
+      "title": "Service role key referenced inside src/routes client code",
+      "file": "src/routes/admin.tsx:3594",
+      "recommendation": "Keep SUPABASE_SERVICE_ROLE_KEY strictly inside server functions (*.functions.ts) or agents/scripts."
+    },
+    {
+      "id": "SEC-004",
+      "severity": "HIGH",
+      "title": "Service role key referenced inside src/routes client code",
+      "file": "src/routes/admin.tsx:3606",
+      "recommendation": "Keep SUPABASE_SERVICE_ROLE_KEY strictly inside server functions (*.functions.ts) or agents/scripts."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_contributor.sql:61",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_contributor.sql:62",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_contributor.sql:63",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_contributor.sql:82",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_contributor.sql:83",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_contributor.sql:102",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_contributor.sql:103",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_update.sql:22",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_update.sql:23",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_update.sql:24",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_update.sql:41",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_update.sql:42",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    },
+    {
+      "id": "SEC-005",
+      "severity": "HIGH",
+      "title": "Permissive RLS write policy (WITH CHECK (true) / USING (true) for public write)",
+      "file": "supabase_schema_update.sql:43",
+      "recommendation": "Restrict INSERT/UPDATE/DELETE RLS policies on Supabase tables to authenticated owners or service_role only."
+    }
+  ],
+  "httpResults": [
+    {
+      "route": "/",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/projects",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/contributor",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/contact",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/blog",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/admin",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/privacy",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/terms-and-condition",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/refund",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    }
+  ],
+  "dbHealth": {
+    "ok": true,
+    "projectCount": 4,
+    "publishedCount": 4,
+    "pendingApprovalCount": 0,
+    "contactQueryCount": 2,
+    "schemaWarnings": [
+      "Optional approval columns (status, is_approved) not yet migrated in live library_projects table (see supabase_schema_project_approvals.sql)."
+    ],
+    "error": null,
+    "sampleSlug": "Cursor-Control-with-Hand-Gestures"
+  },
+  "e2e": {
+    "executed": false,
+    "reason": "Playwright package not installed locally (installs and runs automatically in CI).",
+    "pages": []
+  },
+  "codeReview": {
+    "recentCommits": "commit bb0d464df6c09384661f292749c5994724542a98\nAuthor: Shubham Paypare <shubhampaypare@MacBookAir.lan>\nDate:   Wed Nov 18 19:18:35 2026 +0530\n\n    feat: add contact@projectbyai.com email to footer and contact us page\n\n public/sitemap.xml        | 16 ++++++++--------\n src/components/Footer.tsx | 11 ++++++++++-\n src/routes/contact.tsx    | 28 +++++++++++++++++++---------\n 3 files changed, 37 insertions(+), 18 deletions(-)\n\ncommit c7dcfa1c863c4745875f5e22dff029a3feaeb17b\nAuthor: Shubham Paypare <shubhampaypare@Shubhams-MacBook-Air.local>\nDate:   Wed Nov 4 10:33:58 2026 +0530\n\n    feat: standardize contributor commission to flat 70% and remove 90% video bonus tier\n\n public/sitemap.xml            |  16 +--\n src/lib/projects.functions.ts |   2 +-\n src/routes/admin.tsx          |   6 +-\n src/routes/contributor.tsx    | 321 +++---------------------------------------\n src/routes/demo.tsx           |   8 +-\n src/routes/index.tsx          |   8 +-\n 6 files changed, 42 insertions(+), 319 deletions(-)\n\ncommit 07c4dafb5e83ee5fcb15c111712e5e3ce88bf303\nAuthor: Shubham Paypare <shubhampaypare@Shubhams-MacBook-Air.local>\nDate:   Tue Nov 3 23:53:47 2026 +0530\n\n    fix(contributor): import Users icon from lucide-react to fix ReferenceError\n\n src/routes/contributor.tsx | 1 +\n 1 file changed, 1 insertion(+)",
+    "workingTree": "M .gitignore\n M AGENTS.md\n M package.json\n M public/sitemap.xml\n M src/routes/_authenticated/dashboard/project.$id.tsx\n?? .agents/skills/agent-1-qa-tester/\n?? .agents/skills/agent-2-coordinator/\n?? .agents/skills/agent-3-developer/\n?? .agents/skills/agent-4-ceo/\n?? .github/\n?? agents/\n?? scripts/",
+    "aiReview": "* **Inconsistent Contact Email Address:** The footer adds `contact@projectbyai.com`, while the contact page displays both `project.findproject@gmail.com` and `contact@projectbyai.com`. Ensure brand and communication consistency by centralizing contact emails.\n* **Hardcoded Emails:** Multiple hardcoded email addresses (`contact@projectbyai.com` and `project.findproject@gmail.com`) are distributed across components instead of being referenced from a shared configuration or environment constant.\n* **Untested Git Changes/Untracked Files:** Numerous untracked directories (`.agents/`, `agents/`, `scripts/`, `.github/`) have been introduced; ensure these do not expose internal agent prompts, API keys, or unintended build artifacts before merging."
+  }
+}

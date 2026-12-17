@@ -1,0 +1,88 @@
+name: Daily 9AM IST 4-Agent CEO Cycle (Cloud Sleep-Proof)
+
+on:
+  schedule:
+    # 03:30 UTC = 09:00 AM IST (Asia/Kolkata) daily — runs even when laptop is asleep/off
+    - cron: "30 3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run without DB/code writes"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+      allow_no_thumbnail:
+        description: "Upload projects even if thumbnail is missing"
+        required: false
+        default: "false"
+        type: choice
+        options: ["false", "true"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-4agent-ceo
+  cancel-in-progress: false
+
+jobs:
+  run-4-agent-ceo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 5
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium for Agent 1 QA E2E testing
+        run: npm install --no-save playwright && npx playwright install chromium --with-deps
+
+      - name: Run Agent 4 (CEO) Orchestrating Agents 1, 2, and 3
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SITE_URL: https://www.projectbyai.com
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::warning::Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY repository secrets. Add them in GitHub Repo Settings -> Secrets and variables -> Actions."
+          fi
+          FLAGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then FLAGS="$FLAGS --dry-run"; fi
+          if [ "${{ inputs.allow_no_thumbnail }}" = "true" ]; then FLAGS="$FLAGS --allow-no-thumbnail"; fi
+          node agents/agent-4-ceo.mjs $FLAGS
+
+      - name: Upload Daily Agent Reports Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-agent-reports-${{ github.run_number }}
+          path: agents/reports/
+          retention-days: 30
+
+      - name: Commit Daily Reports, State & QA-Verified Changes
+        if: always() && inputs.dry_run != 'true'
+        run: |
+          git config user.name "projectbyai-ceo-agent[bot]"
+          git config user.email "contact@projectbyai.com"
+          git add agents/reports/ agents/state/ src/
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(agents): daily 9AM IST 4-agent CEO report & verified updates"
+            git push
+          else
+            echo "No changes to commit."
+          fi

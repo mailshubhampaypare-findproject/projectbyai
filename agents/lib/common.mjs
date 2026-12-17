@@ -1,0 +1,248 @@
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { execFileSync, execSync } from "node:child_process";
+import { createClient } from "@supabase/supabase-js";
+
+export const REPO_ROOT = path.resolve(import.meta.dirname, "../..");
+export const AGENTS_DIR = path.join(REPO_ROOT, "agents");
+export const REPORTS_DIR = path.join(AGENTS_DIR, "reports");
+export const DAILY_REPORTS_DIR = path.join(REPORTS_DIR, "daily");
+export const STATE_DIR = path.join(AGENTS_DIR, "state");
+
+export const DEFAULT_LOCAL_PROJECTS_DIR = "/Users/shubhampaypare/Agent on work /projects";
+export const INBOX_PREFIX = "agent-inbox/projects";
+export const REPORTS_STORAGE_PREFIX = "agent-reports";
+
+export function ensureDir(dirPath) {
+  fs.mkdirSync(dirPath, { recursive: true });
+}
+
+export function loadEnv() {
+  const envPath = path.join(REPO_ROOT, ".env");
+  const parsed = {};
+  if (fs.existsSync(envPath)) {
+    const raw = fs.readFileSync(envPath, "utf8");
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      const idx = trimmed.indexOf("=");
+      if (idx === -1) continue;
+      const key = trimmed.slice(0, idx).trim();
+      let val = trimmed.slice(idx + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1);
+      }
+      parsed[key] = val;
+      if (!process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  }
+  return {
+    SUPABASE_URL: process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || parsed.SUPABASE_URL || "",
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY || parsed.SUPABASE_SERVICE_ROLE_KEY || "",
+    SUPABASE_PUBLISHABLE_KEY:
+      process.env.SUPABASE_PUBLISHABLE_KEY ||
+      process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
+      parsed.SUPABASE_PUBLISHABLE_KEY ||
+      "",
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY || parsed.GEMINI_API_KEY || "",
+    SITE_URL: process.env.SITE_URL || "https://www.projectbyai.com",
+    LOCAL_PROJECTS_DIR: process.env.AGENT_PROJECTS_DIR || DEFAULT_LOCAL_PROJECTS_DIR,
+  };
+}
+
+export function getSupabaseAdmin() {
+  const env = loadEnv();
+  if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in environment.");
+  }
+  return createClient(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false },
+  });
+}
+
+export function getIstDateStr(date = new Date()) {
+  const ist = new Date(date.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+  const y = ist.getFullYear();
+  const m = String(ist.getMonth() + 1).padStart(2, "0");
+  const d = String(ist.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function getIstTimestamp(date = new Date()) {
+  return date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", hour12: true }) + " IST";
+}
+
+export function readJsonSafe(filePath, fallback) {
+  try {
+    if (!fs.existsSync(filePath)) return fallback;
+    return JSON.parse(fs.readFileSync(filePath, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
+export function writeJson(filePath, data) {
+  ensureDir(path.dirname(filePath));
+  fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
+}
+
+export function sha256File(filePath) {
+  const hash = crypto.createHash("sha256");
+  hash.update(fs.readFileSync(filePath));
+  return hash.digest("hex");
+}
+
+export function slugify(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/^\d{4}-\d{2}-\d{2}-/, "")
+    .replace(/[^a-z0-9\s-]/g, "")
+    .trim()
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+export function getMimeType(filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  const map = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".webp": "image/webp",
+    ".gif": "image/gif",
+    ".zip": "application/zip",
+    ".md": "text/markdown; charset=utf-8",
+    ".txt": "text/plain; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".pdf": "application/pdf",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  };
+  return map[ext] || "application/octet-stream";
+}
+
+/**
+ * Create a clean distributable ZIP archive for a date-wise project folder.
+ * Bundles app/, README.md, SYNOPSIS.md, and any viva/doc files while skipping cache/venv/node_modules.
+ */
+export function createProjectZip(projectFolderPath, outputZipPath) {
+  ensureDir(path.dirname(outputZipPath));
+  const pyScript = `
+import os, sys, zipfile
+
+src_dir = sys.argv[1]
+out_zip = sys.argv[2]
+exclude_dirs = {'.git', 'node_modules', '__pycache__', '.venv', 'venv', '.next', '.output', '.tanstack', 'dist', 'build', '.pytest_cache'}
+exclude_files = {'.DS_Store', 'Thumbs.db'}
+
+with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk(src_dir):
+        dirs[:] = [d for d in dirs if d not in exclude_dirs]
+        for f in files:
+            if f in exclude_files or f.endswith('.zip') or f.endswith('.pyc'):
+                continue
+            full_path = os.path.join(root, f)
+            rel_path = os.path.relpath(full_path, src_dir)
+            zf.write(full_path, rel_path)
+print("ZIP_CREATED:" + out_zip)
+`;
+  execFileSync("python3", ["-c", pyScript, projectFolderPath, outputZipPath], {
+    stdio: "pipe",
+  });
+  return outputZipPath;
+}
+
+export async function uploadBufferToSupabase(supabase, storagePath, buffer, contentType) {
+  const { error } = await supabase.storage
+    .from("uploads")
+    .upload(storagePath, buffer, {
+      contentType,
+      cacheControl: "3600",
+      upsert: true,
+    });
+  if (error) throw new Error(`Storage upload failed (${storagePath}): ${error.message}`);
+  const { data } = supabase.storage.from("uploads").getPublicUrl(storagePath);
+  return data.publicUrl;
+}
+
+export async function askGemini(prompt, { expectJson = false, model = "gemini-2.5-flash", temperature = 0.2 } = {}) {
+  const env = loadEnv();
+  if (!env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY is not configured.");
+  }
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+  const body = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    generationConfig: {
+      temperature,
+      ...(expectJson ? { responseMimeType: "application/json" } : {}),
+    },
+  };
+
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 300)}`);
+      }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      if (!text) throw new Error("Empty response from Gemini.");
+      if (expectJson) {
+        const cleaned = text.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+        return JSON.parse(cleaned);
+      }
+      return text;
+    } catch (err) {
+      lastErr = err;
+      await new Promise((r) => setTimeout(r, 1200 * attempt));
+    }
+  }
+  throw lastErr;
+}
+
+export function runCommandSafe(cmd, cwd = REPO_ROOT) {
+  try {
+    const out = execSync(cmd, {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      maxBuffer: 10 * 1024 * 1024,
+    });
+    return { ok: true, code: 0, stdout: out, stderr: "" };
+  } catch (err) {
+    return {
+      ok: false,
+      code: err.status ?? 1,
+      stdout: String(err.stdout || ""),
+      stderr: String(err.stderr || err.message || ""),
+    };
+  }
+}
+
+export async function archiveReportToSupabase(supabase, storageSubPath, content, contentType = "text/markdown; charset=utf-8") {
+  try {
+    const url = await uploadBufferToSupabase(
+      supabase,
+      `${REPORTS_STORAGE_PREFIX}/${storageSubPath}`,
+      Buffer.from(content, "utf8"),
+      contentType
+    );
+    return url;
+  } catch (err) {
+    console.warn(`Could not archive report ${storageSubPath}:`, err.message);
+    return null;
+  }
+}

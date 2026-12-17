@@ -38,3 +38,7 @@ dist-ssr
 
 # Next.js Cache
 .next/
+
+# Agent local caches & logs
+agents/state/.inbox-sync-cache.json
+agents/logs/

@@ -17,7 +17,7 @@ import {
   Maximize2, Minimize2, Columns, LayoutGrid, Eye, Folder, ChevronDown,
   FileCode, GitBranch, Circle, Bold, Italic, Underline, Table, Image,
   Undo, Redo, Save, Download, AlignLeft, AlignCenter, AlignRight, AlignJustify,
-  List, ListOrdered
+  List, ListOrdered, Zap
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";

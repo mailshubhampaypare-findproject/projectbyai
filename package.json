@@ -9,7 +9,12 @@
     "build:dev": "vite build --mode development",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "agent:sync": "node scripts/sync-agent-inbox.mjs",
+    "agent:qa": "node agents/agent-1-qa-tester.mjs",
+    "agent:coordinator": "node agents/agent-2-coordinator.mjs",
+    "agent:dev": "node agents/agent-3-developer.mjs",
+    "agent:ceo": "node agents/agent-4-ceo.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.8",

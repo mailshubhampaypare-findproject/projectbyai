@@ -1,0 +1,68 @@
+{
+  "agent": "Agent 2 — Coordinator & Marketplace Uploader",
+  "date": "2026-12-17",
+  "generatedAt": "17/12/2026, 2:08:12 pm IST",
+  "summary": {
+    "totalInboxFolders": 9,
+    "uploadedNow": 0,
+    "alreadyPublished": 0,
+    "waitingForThumbnail": 9,
+    "errors": 0
+  },
+  "results": [
+    {
+      "folder": "2026-12-09-smart-ats-job-tracker",
+      "slug": "smart-ats-job-tracker",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    },
+    {
+      "folder": "2026-12-10-smart-campus-energy-monitor",
+      "slug": "smart-campus-energy-monitor",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    },
+    {
+      "folder": "2026-12-11-citeguard-local-citation-rag",
+      "slug": "citeguard-local-citation-rag",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    },
+    {
+      "folder": "2026-12-12-finguard-expense-fraud-portal",
+      "slug": "finguard-expense-fraud-portal",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    },
+    {
+      "folder": "2026-12-13-structsafe-civil-beam-boq-ml",
+      "slug": "structsafe-civil-beam-boq-ml",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    },
+    {
+      "folder": "2026-12-14-mediqueue-clinic-token-manager",
+      "slug": "mediqueue-clinic-token-manager",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    },
+    {
+      "folder": "2026-12-15-geartwin-mechanical-maintenance",
+      "slug": "geartwin-mechanical-maintenance",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    },
+    {
+      "folder": "2026-12-16-campusride-shuttle-seat-portal",
+      "slug": "campusride-shuttle-seat-portal",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    },
+    {
+      "folder": "2026-12-17-signalguard-rf-triage-portal",
+      "slug": "signalguard-rf-triage-portal",
+      "action": "WAITING_FOR_THUMBNAIL",
+      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+    }
+  ]
+}

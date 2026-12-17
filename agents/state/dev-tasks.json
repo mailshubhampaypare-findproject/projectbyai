@@ -1,0 +1,16 @@
+{
+  "updatedAt": "2026-12-17T08:30:00.000Z",
+  "tasks": [
+    {
+      "id": "DEV-001",
+      "title": "Ensure safe admin credentials & audit recommendations",
+      "priority": "medium",
+      "status": "pending_review",
+      "autoApply": false,
+      "targetFiles": [
+        "src/routes/admin.tsx"
+      ],
+      "description": "Tracked by CEO from Agent 1 Security Audit: Move hardcoded DEFAULT_ADMIN_USER/DEFAULT_ADMIN_PASS fallback to environment-backed server verification (breaking change requires Founder approval before modifying login UX)."
+    }
+  ]
+}
