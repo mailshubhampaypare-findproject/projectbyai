@@ -235,7 +235,21 @@ async function runPlaywrightChecks(env, sampleSlug) {
     };
   }
 
-  const browser = await playwright.chromium.launch({ headless: true });
+  let browser = null;
+  const chromePath = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  try {
+    browser = await playwright.chromium.launch({ headless: true });
+  } catch (err) {
+    if (fs.existsSync(chromePath)) {
+      browser = await playwright.chromium.launch({ headless: true, executablePath: chromePath });
+    } else {
+      return {
+        executed: false,
+        reason: `Playwright browser unavailable: ${err.message}`,
+        pages: [],
+      };
+    }
+  }
   const pagesTested = [];
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
