@@ -186,7 +186,7 @@ function PublicProjectDetail() {
               </div>
               <h1 className="text-3xl font-bold text-slate-900">{project.title}</h1>
               <div 
-                className="text-sm text-muted-foreground mt-3 leading-relaxed prose max-w-none" 
+                className="project-html-content mt-6" 
                 dangerouslySetInnerHTML={{ __html: project.longDescription || "" }} 
               />
             </div>

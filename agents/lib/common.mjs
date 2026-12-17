@@ -258,3 +258,48 @@ export async function archiveReportToSupabase(supabase, storageSubPath, content,
     return null;
   }
 }
+
+/**
+ * Normalizes project detail HTML before publishing to library_projects:
+ * - Fixes missing spaces after sentence-ending periods (while preserving filenames, decimals, URLs)
+ * - Breaks dense multi-sentence <p> blocks (> 2 sentences) into separate spaced paragraphs
+ * - Cleans redundant spacing and converts bold-only section lines into structured <h3> headings
+ */
+export function formatProjectDetailHtml(rawHtml) {
+  let html = String(rawHtml || "").trim();
+  if (!html) return "";
+
+  // Preserve URLs/emails/filenames while fixing missing space after sentence-ending punctuation
+  // Matches: lowercase word (len>=2) + .!? + Uppercase word (len>=2), excluding known extensions & Node.js/Chart.js/Next.js
+  html = html.replace(
+    /([a-z]{2,})([.!?])([A-Z][a-zA-Z]{1,})/g,
+    (full, before, punct, after) => {
+      const lowerBefore = before.toLowerCase();
+      if (["e", "i"].includes(lowerBefore) || ["Node", "React", "Next", "Vue", "Chart", "Express"].includes(after)) {
+        return full;
+      }
+      return `${before}${punct} ${after}`;
+    }
+  );
+
+  // Convert standalone <p><strong>Heading</strong></p> into <h3>Heading</h3> for consistent highlighted headings
+  html = html.replace(/<p>\s*(?:<strong>|<b>)([^<]{3,75})(?:<\/strong>|<\/b>)\s*:?\s*<\/p>/gi, "<h3>$1</h3>");
+
+  // Break long paragraphs (> 2 sentences) into smaller 2-sentence paragraphs for clear visual spacing
+  html = html.replace(/<p([^>]*)>([\s\S]*?)<\/p>/gi, (full, attrs, inner) => {
+    const trimmed = inner.trim();
+    if (!trimmed || trimmed.includes("<ul") || trimmed.includes("<ol")) return full;
+    // Split cleanly at sentence boundaries followed by space and uppercase letter (avoid splitting numbers/code tags)
+    const sentences = trimmed.split(/(?<=[.!?])\s+(?=[A-Z<])/g).filter(Boolean);
+    if (sentences.length <= 2) return `<p${attrs}>${trimmed}</p>`;
+    const chunks = [];
+    for (let i = 0; i < sentences.length; i += 2) {
+      chunks.push(`<p${attrs}>${sentences.slice(i, i + 2).join(" ")}</p>`);
+    }
+    return chunks.join("\n");
+  });
+
+  // Clean excessive spaces between tags for deterministic HTML layout
+  html = html.replace(/<\/h3>\s*<p/gi, "</h3>\n<p").replace(/<\/p>\s*<h3/gi, "</p>\n<h3").replace(/<\/ul>\s*<h3/gi, "</ul>\n<h3");
+  return html.trim();
+}

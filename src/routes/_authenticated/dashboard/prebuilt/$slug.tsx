@@ -223,7 +223,7 @@ function PrebuiltDetail() {
                 ))}
               </div>
               <h1 className="text-3xl font-bold">{project.title}</h1>
-              <div className="text-sm text-muted-foreground mt-3 leading-relaxed prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: project.longDescription || "" }} />
+              <div className="project-html-content mt-6" dangerouslySetInnerHTML={{ __html: project.longDescription || "" }} />
             </div>
 
             <section>

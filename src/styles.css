@@ -251,3 +251,102 @@
 .dark .blog-html-content h3 {
   color: #f8fafc !important; /* slate-50 */
 }
+
+/* Structured Project Detail content typography (headings highlighted & bold, aligned bullets, spaced paragraphs) */
+.project-html-content {
+  text-align: left;
+  word-break: break-word;
+}
+
+.project-html-content h1,
+.project-html-content h2,
+.project-html-content h3,
+.project-html-content h4 {
+  color: #0f172a !important;
+  font-weight: 800 !important;
+  line-height: 1.35 !important;
+  margin-top: 28px !important;
+  margin-bottom: 12px !important;
+  padding: 6px 12px !important;
+  border-left: 4px solid #d97706 !important;
+  background-color: #fffbeb !important;
+  border-radius: 0 8px 8px 0 !important;
+  display: block !important;
+}
+
+.project-html-content h2 {
+  font-size: 20px !important;
+}
+
+.project-html-content h3 {
+  font-size: 17px !important;
+}
+
+.project-html-content h4 {
+  font-size: 15px !important;
+}
+
+.project-html-content p {
+  font-size: 15px !important;
+  line-height: 1.8 !important;
+  color: #334155 !important;
+  margin-top: 0 !important;
+  margin-bottom: 18px !important;
+}
+
+.project-html-content ul {
+  list-style-type: disc !important;
+  padding-left: 1.5rem !important;
+  margin-top: 8px !important;
+  margin-bottom: 20px !important;
+}
+
+.project-html-content ol {
+  list-style-type: decimal !important;
+  padding-left: 1.5rem !important;
+  margin-top: 8px !important;
+  margin-bottom: 20px !important;
+}
+
+.project-html-content li {
+  font-size: 15px !important;
+  line-height: 1.75 !important;
+  color: #334155 !important;
+  margin-bottom: 10px !important;
+  padding-left: 4px !important;
+}
+
+.project-html-content li strong,
+.project-html-content p strong,
+.project-html-content b {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+.project-html-content code {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  font-size: 0.9em !important;
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+}
+
+.dark .project-html-content h1,
+.dark .project-html-content h2,
+.dark .project-html-content h3,
+.dark .project-html-content h4 {
+  color: #f8fafc !important;
+  background-color: rgba(217, 119, 6, 0.14) !important;
+}
+
+.dark .project-html-content p,
+.dark .project-html-content li {
+  color: #cbd5e1 !important;
+}
+
+.dark .project-html-content li strong,
+.dark .project-html-content p strong,
+.dark .project-html-content b {
+  color: #ffffff !important;
+}

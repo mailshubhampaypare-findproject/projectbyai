@@ -21,6 +21,7 @@ import {
   slugify,
   askGemini,
   archiveReportToSupabase,
+  formatProjectDetailHtml,
 } from "./lib/common.mjs";
 
 const UPLOAD_LOG_PATH = path.join(STATE_DIR, "upload-log.json");
@@ -180,18 +181,22 @@ export async function runAgent2Coordinator({ allowMissingThumbnail = false, dryR
         ? `${item.thumbnailUrl}||${(agent5Meta?.title || existing.title || slug).replace(/\|/g, "")} Thumbnail`
         : existing.thumbnail;
 
+      const formattedHtml = formatProjectDetailHtml(agent5Meta.detailed_description_html);
+      const formattedSummary = formatProjectDetailHtml(agent5Meta.short_card_summary).replace(/<\/?[^>]+>/g, "").trim();
+
       const needsUpgrade =
         Boolean(agent5Meta && item.thumbnailUrl) &&
         (existing.thumbnail !== desiredThumb ||
           /[—–]/.test(`${existing.title} ${existing.description} ${existing.long_description}`) ||
           existing.thumbnail.includes("/media/thumbnail.") ||
-          existing.title !== String(agent5Meta.title).trim());
+          existing.title !== String(agent5Meta.title).trim() ||
+          existing.long_description !== formattedHtml);
 
       if (needsUpgrade && !dryRun) {
         const updatePayload = {
           title: String(agent5Meta.title).trim(),
-          description: String(agent5Meta.short_card_summary).trim(),
-          long_description: String(agent5Meta.detailed_description_html).trim(),
+          description: formattedSummary,
+          long_description: formattedHtml,
           category: String(agent5Meta.category || existing.category).trim(),
           tech: Array.isArray(agent5Meta.tech) ? agent5Meta.tech.slice(0, 8) : existing.tech,
           thumbnail: desiredThumb,
@@ -292,8 +297,8 @@ export async function runAgent2Coordinator({ allowMissingThumbnail = false, dryR
     const payload = {
       slug: metadata.slug,
       title: metadata.title,
-      description: metadata.description,
-      long_description: metadata.long_description,
+      description: formatProjectDetailHtml(metadata.description).replace(/<\/?[^>]+>/g, "").trim(),
+      long_description: formatProjectDetailHtml(metadata.long_description),
       price: 49, // ₹49 fixed price per founder directive
       category: metadata.category,
       thumbnail:

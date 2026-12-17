@@ -1,11 +1,11 @@
 {
   "agent": "Agent 2 — Coordinator & Marketplace Uploader",
   "date": "2026-12-17",
-  "generatedAt": "17/12/2026, 10:14:04 pm IST",
+  "generatedAt": "17/12/2026, 10:24:05 pm IST",
   "summary": {
     "totalInboxFolders": 9,
     "uploadedNow": 0,
-    "alreadyPublished": 7,
+    "alreadyPublished": 0,
     "waitingForThumbnail": 0,
     "errors": 0
   },
@@ -13,7 +13,9 @@
     {
       "folder": "2026-12-09-smart-ats-job-tracker",
       "slug": "smart-ats-job-tracker",
-      "action": "ALREADY_PUBLISHED"
+      "title": "Smart ATS Resume Matcher and Job Application Tracker in Python",
+      "url": "https://www.projectbyai.com/projects/smart-ats-job-tracker",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     },
     {
       "folder": "2026-12-10-smart-campus-energy-monitor",
@@ -25,17 +27,23 @@
     {
       "folder": "2026-12-11-citeguard-local-citation-rag",
       "slug": "citeguard-local-citation-rag",
-      "action": "ALREADY_PUBLISHED"
+      "title": "CiteGuard Local Citation RAG Workspace",
+      "url": "https://www.projectbyai.com/projects/citeguard-local-citation-rag",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     },
     {
       "folder": "2026-12-12-finguard-expense-fraud-portal",
       "slug": "finguard-expense-fraud-portal",
-      "action": "ALREADY_PUBLISHED"
+      "title": "FinGuard Microservice Expense and Fraud Alert Portal",
+      "url": "https://www.projectbyai.com/projects/finguard-expense-fraud-portal",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     },
     {
       "folder": "2026-12-13-structsafe-civil-beam-boq-ml",
       "slug": "structsafe-civil-beam-boq-ml",
-      "action": "ALREADY_PUBLISHED"
+      "title": "StructSafe Civil Beam Load BOQ and Concrete Mix Estimator",
+      "url": "https://www.projectbyai.com/projects/structsafe-civil-beam-boq-ml",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     },
     {
       "folder": "2026-12-14-mediqueue-clinic-token-manager",
@@ -47,17 +55,23 @@
     {
       "folder": "2026-12-15-geartwin-mechanical-maintenance",
       "slug": "geartwin-mechanical-maintenance",
-      "action": "ALREADY_PUBLISHED"
+      "title": "GearTwin Mechanical Predictive Maintenance Portal with ML RUL and BOM",
+      "url": "https://www.projectbyai.com/projects/geartwin-mechanical-maintenance",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     },
     {
       "folder": "2026-12-16-campusride-shuttle-seat-portal",
       "slug": "campusride-shuttle-seat-portal",
-      "action": "ALREADY_PUBLISHED"
+      "title": "CampusRide Smart Shuttle Seat Allocation and Digital QR Pass Portal",
+      "url": "https://www.projectbyai.com/projects/campusride-shuttle-seat-portal",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     },
     {
       "folder": "2026-12-17-signalguard-rf-triage-portal",
       "slug": "signalguard-rf-triage-portal",
-      "action": "ALREADY_PUBLISHED"
+      "title": "SignalGuard Telecom RF Link Fault Triage Portal and Agentic AI",
+      "url": "https://www.projectbyai.com/projects/signalguard-rf-triage-portal",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     }
   ]
 }

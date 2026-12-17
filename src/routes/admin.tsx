@@ -2395,7 +2395,7 @@ function AdminPortal() {
                       <div className="space-y-2">
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Detailed Documentation / README</h4>
                         <div
-                          className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs leading-relaxed max-h-60 overflow-y-auto prose prose-sm max-w-none"
+                          className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs leading-relaxed max-h-60 overflow-y-auto project-html-content"
                           dangerouslySetInnerHTML={{ __html: reviewingProject.long_description }}
                         />
                       </div>

@@ -61,31 +61,13 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.projectbyai.com/projects/smart-ats-job-tracker</loc>
-    <lastmod>2026-12-17</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.projectbyai.com/projects/hr-management-system</loc>
     <lastmod>2026-09-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.projectbyai.com/projects/smart-campus-energy-monitor</loc>
-    <lastmod>2026-12-17</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.projectbyai.com/projects/smart-ats-resume-matcher-job-application-tracker</loc>
-    <lastmod>2026-12-17</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.projectbyai.com/projects/citeguard-local-citation-rag</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -103,7 +85,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.projectbyai.com/projects/signalguard-rf-triage-portal</loc>
+    <loc>https://www.projectbyai.com/projects/smart-ats-job-tracker</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -121,7 +103,25 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.projectbyai.com/projects/smart-campus-energy-monitor</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.projectbyai.com/projects/citeguard-local-citation-rag</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.projectbyai.com/projects/mediqueue-clinic-token-manager</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.projectbyai.com/projects/signalguard-rf-triage-portal</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
