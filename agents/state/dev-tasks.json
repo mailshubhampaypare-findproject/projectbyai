@@ -16,7 +16,7 @@
       "id": "DEV-002",
       "title": "Fix React #418 SSR hydration mismatch on /contributor",
       "priority": "high",
-      "status": "completed_awaiting_qa",
+      "status": "verified_by_qa",
       "autoApply": true,
       "targetFiles": [
         "src/routes/contributor.tsx"
@@ -25,7 +25,8 @@
         "src/routes/contributor.tsx"
       ],
       "description": "Removed invalid nested <Link to='/'> wrapper around <BrandLogo /> (which already renders an <a> element) in src/routes/contributor.tsx.",
-      "notes": "Replaced outer <Link> with <div> container so React SSR and client DOM match with zero nested anchor hydration mismatch."
+      "notes": "Replaced outer <Link> with <div> container so React SSR and client DOM match with zero nested anchor hydration mismatch.",
+      "qaVerifiedAt": "2026-12-17T14:11:06.613Z"
     }
   ]
 }

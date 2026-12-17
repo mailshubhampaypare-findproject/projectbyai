@@ -1,11 +1,11 @@
 {
   "agent": "Agent 2 — Coordinator & Marketplace Uploader",
   "date": "2026-12-17",
-  "generatedAt": "17/12/2026, 7:08:18 pm IST",
+  "generatedAt": "17/12/2026, 7:40:25 pm IST",
   "summary": {
     "totalInboxFolders": 9,
-    "uploadedNow": 1,
-    "alreadyPublished": 8,
+    "uploadedNow": 0,
+    "alreadyPublished": 9,
     "waitingForThumbnail": 0,
     "errors": 0
   },
@@ -38,11 +38,7 @@
     {
       "folder": "2026-12-14-mediqueue-clinic-token-manager",
       "slug": "mediqueue-clinic-token-manager",
-      "title": "MediQueue: Clinic Token, Prescription & Doctor Slot Manager",
-      "price": 49,
-      "faqCount": 10,
-      "url": "https://www.projectbyai.com/projects/mediqueue-clinic-token-manager",
-      "action": "UPLOADED"
+      "action": "ALREADY_PUBLISHED"
     },
     {
       "folder": "2026-12-15-geartwin-mechanical-maintenance",
