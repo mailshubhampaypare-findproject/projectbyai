@@ -138,13 +138,20 @@ import os, sys, zipfile
 src_dir = sys.argv[1]
 out_zip = sys.argv[2]
 exclude_dirs = {'.git', 'node_modules', '__pycache__', '.venv', 'venv', '.next', '.output', '.tanstack', 'dist', 'build', '.pytest_cache'}
-exclude_files = {'.DS_Store', 'Thumbs.db', 'product-listing.json', 'thumbnail.png'}
+exclude_files = {'.DS_Store', 'Thumbs.db', 'product-listing.json', 'product-listing-final.md', 'thumbnail.png'}
 
 with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
     for root, dirs, files in os.walk(src_dir):
         dirs[:] = [d for d in dirs if d not in exclude_dirs]
         for f in files:
-            if f in exclude_files or f.endswith('.zip') or f.endswith('.pyc') or (f.startswith('screenshot-') and f.endswith('.png')):
+            if (
+                f in exclude_files
+                or f.endswith('.zip')
+                or f.endswith('.pyc')
+                or f.endswith('-thumbnail.png')
+                or f.endswith('-thumbnail.webp')
+                or (f.startswith('screenshot-') and f.endswith('.png'))
+            ):
                 continue
             full_path = os.path.join(root, f)
             rel_path = os.path.relpath(full_path, src_dir)
@@ -176,7 +183,7 @@ export async function askGemini(prompt, { expectJson = false, model = "gemini-2.
     throw new Error("GEMINI_API_KEY is not configured.");
   }
 
-  const models = [model, "gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"].filter((v, i, a) => a.indexOf(v) === i);
+  const models = [model, "gemini-2.5-flash-lite"].filter((v, i, a) => a.indexOf(v) === i);
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {

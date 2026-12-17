@@ -71,8 +71,9 @@ function collectProjectAssets(folderPath, folderName) {
     }
   }
 
-  // Classify thumbnail vs screenshots
-  let thumbnail = images.find((img) => /^(thumbnail|thumb|cover)\b/i.test(img.fileName)) || null;
+  // Classify thumbnail vs screenshots (supports thumbnail.* or descriptive <slug>-thumbnail.*)
+  let thumbnail =
+    images.find((img) => /^(thumbnail|thumb|cover)\b|-thumbnail\b/i.test(path.parse(img.fileName).name)) || null;
   let screenshots = images.filter((img) => img !== thumbnail);
   // If user dropped 1+ images in folder and none explicitly named thumbnail.*, use first as thumbnail and all/others as screenshots
   if (!thumbnail && images.length > 0) {

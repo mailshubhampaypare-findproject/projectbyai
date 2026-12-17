@@ -1,13 +1,17 @@
 #!/usr/bin/env node
 /**
- * Agent 5 — Creative Content, Thumbnail & Screenshot Agent
- * Reads each project's SYNOPSIS.md, README.md, research-report.md & qa-report.md:
- *   1. Writes marketplace content into product-listing.json (slug, title, short card summary,
- *      detailed HTML description, category, tech stack, ₹49 price, and 10 FAQ items).
- *   2. Launches the project locally on an isolated port & captures real browser screenshots
- *      (screenshot-1.png, screenshot-2.png, screenshot-3.png).
- *   3. Renders a branded 1280x720 thumbnail.png embedding the live app screenshot + badges.
- *   4. Saves all assets inside the project folder & hands off to Agent 2 (Coordinator).
+ * Agent 5 — Human Project Content Writer & Visual Thumbnail Designer
+ * Operates under .agents/skills/human-project-content-writer/SKILL.md:
+ *   1. Inspects the COMPLETE project folder (full research-report.md, README.md, SYNOPSIS.md,
+ *      package.json/requirements.txt, source file tree, qa-report.md) without inventing unverified features.
+ *   2. Launches the local app to capture real UI screenshots (screenshot-1..3.png) FIRST.
+ *   3. Drafts natural, student-focused, jargon-clear human content (zero AI clichés, zero em/en dashes).
+ *   4. Collaborates with the SEO Expert Agent (seo-expert criteria) before finalizing SEO title,
+ *      meta description, primary/secondary keywords, internal links, and SEO review summary.
+ *   5. Designs a unique, project-specific 1280x720 thumbnail (<slug>-thumbnail.png) using
+ *      non-repeating creative layouts, palettes, typography, and real app screenshots.
+ *   6. Saves complete 17-point listing deliverables (product-listing.json + product-listing-final.md)
+ *      in the project folder for the Coordinator Agent to upload.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -15,6 +19,7 @@ import { spawn } from "node:child_process";
 import {
   REPO_ROOT,
   REPORTS_DIR,
+  STATE_DIR,
   ensureDir,
   loadEnv,
   getSupabaseAdmin,
@@ -28,6 +33,46 @@ import {
 } from "./lib/common.mjs";
 
 const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const THUMB_HISTORY_PATH = path.join(STATE_DIR, "thumbnail-history.json");
+
+const BANNED_AI_OPENERS = [
+  /in today's rapidly evolving digital world/gi,
+  /in the modern era of technology/gi,
+  /technology is transforming the way we live/gi,
+  /this innovative project aims to revolutionise/gi,
+  /this innovative project aims to revolutionize/gi,
+  /leverages cutting-edge technology/gi,
+  /in an increasingly digital landscape/gi,
+  /let's dive into the world of/gi,
+  /this comprehensive solution provides/gi,
+  /unlock the power of technology/gi,
+  /whether you are a beginner or an expert/gi,
+];
+
+function sanitizeHumanText(str) {
+  let out = String(str || "");
+  // Remove em dashes, en dashes, and decorative hyphen separators per Section 4 & Rule 14
+  out = out.replace(/\s*[—–]\s*/g, ", ");
+  out = out.replace(/\s+--+\s+/g, ": ");
+  out = out.replace(/^(?:\s*[-–—]{2,}\s*)$/gm, "");
+  for (const rx of BANNED_AI_OPENERS) {
+    out = out.replace(rx, "");
+  }
+  return out.replace(/\s{2,}/g, " ").replace(/,\s*,/g, ",").trim();
+}
+
+function sanitizeDeep(value) {
+  if (typeof value === "string") return sanitizeHumanText(value);
+  if (Array.isArray(value)) return value.map(sanitizeDeep);
+  if (value && typeof value === "object") {
+    const clean = {};
+    for (const [k, v] of Object.entries(value)) {
+      clean[k] = k === "slug" || k === "accent_color" || k === "thumbnail_layout" ? v : sanitizeDeep(v);
+    }
+    return clean;
+  }
+  return value;
+}
 
 function readDocIfExists(folderPath, candidates) {
   for (const name of candidates) {
@@ -35,6 +80,31 @@ function readDocIfExists(folderPath, candidates) {
     if (fs.existsSync(p)) return fs.readFileSync(p, "utf8");
   }
   return "";
+}
+
+function collectFolderInventory(folderPath) {
+  const deliverables = [];
+  const tree = [];
+  const skip = new Set([".git", "node_modules", "__pycache__", ".venv", "venv", ".pytest_cache", ".DS_Store"]);
+
+  function walk(dir, prefix = "", depth = 0) {
+    if (depth > 3) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (skip.has(entry.name) || entry.name.startsWith(".")) continue;
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        tree.push(`${rel}/`);
+        walk(path.join(dir, entry.name), rel, depth + 1);
+      } else {
+        tree.push(rel);
+        if (!prefix && !entry.name.endsWith(".png") && !entry.name.endsWith(".json")) {
+          deliverables.push(entry.name);
+        }
+      }
+    }
+  }
+  walk(folderPath);
+  return { deliverables, fileTreeSummary: tree.slice(0, 120).join("\n") };
 }
 
 async function launchBrowser() {
@@ -56,7 +126,7 @@ async function waitForHttpReady(url, timeoutMs = 20000) {
       const res = await fetch(url);
       if (res.status < 500) return true;
     } catch {
-      // still booting
+      // booting
     }
     await new Promise((r) => setTimeout(r, 400));
   }
@@ -103,79 +173,9 @@ function killProcessTree(proc) {
     try {
       proc.kill("SIGKILL");
     } catch {
-      // already exited
+      // exited
     }
   }
-}
-
-async function generateListingContent(folderName, docs) {
-  const fallbackSlug = slugify(folderName);
-  const prompt = `
-You are Agent 5 (Creative Content & Product Specialist) for ProjectbyAI (https://www.projectbyai.com).
-Read ALL project documentation below (SYNOPSIS / viva doc, README, research report, QA report) for "${folderName}" and produce complete marketplace listing content for the Coordinator Agent to upload into the Admin Panel Project Library.
-
-REQUIREMENTS:
-1. "slug": clean kebab-case URL slug (suggested: "${fallbackSlug}").
-2. "title": compelling, clear project title (max 80 chars).
-3. "short_card_summary": crisp 1-2 sentence card summary (max 160 chars) highlighting key capability & tech stack.
-4. "detailed_description_html": clean HTML ONLY (<h3>, <p>, <ul>, <li>, <strong>; NO Markdown # or **; NO <script>). Cover:
-   - Project Overview & Real-World Problem Solved
-   - Key Features & Live Dashboard Modules
-   - What You Get Inside the ₹49 ZIP Package (Source Code, Academic SYNOPSIS / Viva Report, README Setup Guide, Automated Tests)
-   - Tech Stack & 3-Step Local Setup
-5. "category": choose the cleanest category (e.g. "AI / NLP", "Machine Learning", "Web Development", "FinTech", "HealthTech", "IoT & Embedded", "Civil Engineering", "Mechanical Engineering", or "Full-Stack Python").
-6. "tech": array of 4 to 7 concise tech stack strings.
-7. "thumbnail_headline": punchy 4-7 word cover headline for the thumbnail banner.
-8. "thumbnail_tagline": concise 8-14 word subtitle for the thumbnail banner.
-9. "accent_color": hex color matching domain (pick from "#D97706", "#059669", "#2563EB", "#7C3AED", "#E11D48", "#0891B2").
-10. "faqs": array of EXACTLY 10 helpful FAQ objects: [{"question": "...", "answer": "..."}]. Cover ZIP deliverables, college project + resume job search usage, local setup steps, database/architecture, key examiner viva questions, customization, and 4 project-specific Q&As.
-
-Return ONLY valid JSON:
-{
-  "slug": "string",
-  "title": "string",
-  "short_card_summary": "string",
-  "detailed_description_html": "string",
-  "category": "string",
-  "tech": ["string"],
-  "thumbnail_headline": "string",
-  "thumbnail_tagline": "string",
-  "accent_color": "#D97706",
-  "faqs": [{"question": "string", "answer": "string"}]
-}
-
---- DOCUMENTATION ---
-${docs.slice(0, 22000)}
-`;
-
-  const res = await askGemini(prompt, { expectJson: true, temperature: 0.25 });
-  const faqs = Array.isArray(res.faqs) ? res.faqs.slice(0, 10) : [];
-  while (faqs.length < 10) {
-    faqs.push({
-      question: `Can I use ${res.title || fallbackSlug} for both my college submission and job resume?`,
-      answer:
-        "Yes! The package includes clean commented source code, a formatted academic SYNOPSIS for college submission, setup README, and viva defense Q&A so you can also showcase and explain the architecture in technical job interviews.",
-    });
-  }
-
-  return {
-    folderName,
-    slug: slugify(res.slug || fallbackSlug) || fallbackSlug,
-    title: String(res.title || fallbackSlug).trim(),
-    short_card_summary: String(res.short_card_summary || "").trim(),
-    detailed_description_html: String(res.detailed_description_html || "").trim(),
-    category: String(res.category || "Web Development").trim(),
-    price: 49,
-    tech: Array.isArray(res.tech) ? res.tech.slice(0, 7) : [],
-    thumbnail_headline: String(res.thumbnail_headline || res.title || fallbackSlug).trim(),
-    thumbnail_tagline: String(res.thumbnail_tagline || res.short_card_summary || "").trim(),
-    accent_color: /^#[0-9A-Fa-f]{6}$/.test(res.accent_color || "") ? res.accent_color : "#D97706",
-    faqs: faqs.map((f) => ({
-      question: String(f.question || "").trim(),
-      answer: String(f.answer || "").trim(),
-    })),
-    generatedAt: new Date().toISOString(),
-  };
 }
 
 async function captureAppScreenshots(browser, appDir, folderPath, port) {
@@ -199,7 +199,6 @@ async function captureAppScreenshots(browser, appDir, folderPath, port) {
     await page.screenshot({ path: shot1, fullPage: false });
     screenshots.push(shot1);
 
-    // Try clicking secondary nav tabs/buttons/links to capture 2 more distinct views
     const navSelector = "nav a, nav button, [role='tab'], .nav-link, .tab-btn, aside a, aside button";
     const candidates = page.locator(navSelector);
     const count = Math.min(await candidates.count(), 8);
@@ -212,7 +211,7 @@ async function captureAppScreenshots(browser, appDir, folderPath, port) {
         const label = (await el.innerText().catch(() => "")).trim().toLowerCase();
         if (!label || visitedLabels.has(label) || /delete|reset|logout|sign out/i.test(label)) continue;
         visitedLabels.add(label);
-        if (i === 0 && screenshots.length === 1) continue; // skip first active tab
+        if (i === 0 && screenshots.length === 1) continue;
         await el.click({ timeout: 2500 });
         await page.waitForTimeout(800);
         const shotPath = path.join(folderPath, `screenshot-${screenshots.length + 1}.png`);
@@ -230,119 +229,324 @@ async function captureAppScreenshots(browser, appDir, folderPath, port) {
   return screenshots;
 }
 
-async function renderThumbnail(browser, folderPath, listing, primaryScreenshotPath) {
-  const thumbPath = path.join(folderPath, "thumbnail.png");
-  let screenshotDataUri = "";
-  if (primaryScreenshotPath && fs.existsSync(primaryScreenshotPath)) {
-    const b64 = fs.readFileSync(primaryScreenshotPath).toString("base64");
-    screenshotDataUri = `data:image/png;base64,${b64}`;
+/**
+ * Step 1: Write human, student-focused, accurate content from COMPLETE project docs & source tree.
+ */
+async function draftHumanProjectContent(folderName, completeContext, screenshotCount) {
+  const fallbackSlug = slugify(folderName);
+  const prompt = `
+You are a real human Technical Content Writer writing a project listing page for ProjectByAI (https://www.projectbyai.com).
+Target readers: Engineering, CS, IT, BCA, MCA, BSc/MSc IT, and MBA students looking for real, understandable final-year, mini, or portfolio projects they can defend in viva.
+
+READ EVERY WORD OF THE PROJECT CONTEXT BELOW CAREFULLY:
+${completeContext.slice(0, 38000)}
+
+STRICT WRITING RULES (MANDATORY):
+1. Do NOT sound like an AI content generator. NEVER use phrases like "In today's rapidly evolving digital world", "In the modern era", "leverages cutting-edge technology", "comprehensive solution", "unlock the power of", or "revolutionise".
+2. NEVER use em dashes (—), en dashes (–), or repeated hyphens (--) anywhere in titles, summaries, paragraphs, or FAQs. Use normal commas, colons, full stops, and headings.
+3. Start directly with what this project does, the concrete problem it solves, and how it works step by step. Write in clear, natural English as if explaining the codebase to a student.
+4. Explain WHY each technology is used inside this project (not just a bare list).
+5. ONLY describe features, files, tests, and deliverables verified in the folder inventory and documentation above. Verified screenshots captured for this folder: ${screenshotCount}.
+6. Do NOT repeat the same point across sections, and prefer helpful paragraphs paired with focused lists only where clear.
+
+Return ONLY valid JSON with these exact fields:
+{
+  "slug": "${fallbackSlug}",
+  "title": "Clear, descriptive project title (include core domain + main technology naturally, max 80 chars, NO dashes/hyphens as separators)",
+  "category": "Single clear category (e.g. Python & Flask, AI & NLP, FinTech, HealthTech, IoT & Embedded, Civil Engineering, Mechanical Engineering, Full-Stack Web)",
+  "short_card_summary": "Concise 1-2 sentence summary (120-165 chars) telling a student what the project does, how it works, and its tech stack.",
+  "primary_topic": "Core subject/topic of this project",
+  "target_audience": ["B.Tech CSE", "IT", "MCA", "...relevant student streams"],
+  "proposed_keywords": ["primary keyword phrase", "secondary keyword 1", "secondary keyword 2", "long tail keyword"],
+  "main_features": ["Feature name: practical explanation of what the user can do"],
+  "technologies_used": [{"name": "Tech", "purpose": "What role it plays in this project"}],
+  "technical_implementation": "Clear explanation of modules, database tables/flow, APIs, and algorithms grounded strictly in the docs & files",
+  "learning_outcomes": ["Concrete technical or domain skill the student learns"],
+  "requirements_and_setup": {
+    "software": "Exact verified runtime/packages from requirements.txt or package.json",
+    "hardware": "Verified or practical minimal dev specs stated in docs (do not invent)",
+    "run_steps": ["Step 1...", "Step 2...", "Step 3..."]
+  },
+  "what_you_receive": ["List ONLY deliverables verified in the folder inventory (e.g. Source Code in app/, README.md setup guide, SYNOPSIS.md academic synopsis, test suite)"],
+  "detailed_description_html": "Complete reader-friendly HTML page content (<h3>, <p>, <ul>, <li>, <strong>, <code>) covering: Project Introduction, How It Works (step by step), Main Features, Technologies Used (with purpose), Technical Implementation, Learning Outcomes, Requirements & Setup, and What You Receive. NO em/en dashes, NO AI clichés.",
+  "tech": ["4 to 7 concise badge strings"],
+  "faqs": [
+    {"question": "Useful buyer/student question grounded in actual project", "answer": "Accurate factual answer from docs without em/en dashes"}
+  ]
+}
+Generate 10 high-value, non-repetitive FAQs covering: what the project is about, languages/libraries used, how to run it locally, included source code & documentation deliverables, viva/final-year suitability, customization, technical workings, and requirements.
+`;
+
+  const draft = await askGemini(prompt, { expectJson: true, temperature: 0.25 });
+  return sanitizeDeep(draft);
+}
+
+/**
+ * Step 2: Collaborate with SEO Expert Agent (Agent 6 standards) before finalizing.
+ */
+async function collaborateWithSeoAgent(draft, existingCatalogSlugs) {
+  const prompt = `
+You are Agent 6 (SEO Expert Agent following .agents/skills/seo-expert/SKILL.md) reviewing a draft listing submitted by the Human Project Content Writer (Agent 5).
+
+DRAFT SUBMISSION:
+- Project Title: ${draft.title}
+- URL Slug: ${draft.slug}
+- Category: ${draft.category}
+- Short Description: ${draft.short_card_summary}
+- Target Audience: ${(draft.target_audience || []).join(", ")}
+- Primary Topic: ${draft.primary_topic}
+- Proposed Keywords: ${(draft.proposed_keywords || []).join(", ")}
+- Technologies: ${(draft.tech || []).join(", ")}
+- Existing Marketplace Slugs (avoid keyword cannibalisation): ${existingCatalogSlugs.slice(0, 20).join(", ")}
+
+TASK:
+Evaluate and return concrete SEO feedback strictly following seo-expert rules:
+1. Primary keyword & 3-5 secondary keywords aligned with student search intent (NO invented search volume claims).
+2. Meta SEO title (50-60 chars) & Meta description (140-158 chars, natural English, NO em/en dashes).
+3. Heading & semantic improvement suggestions (if any).
+4. Suggested internal links (using ONLY real ProjectByAI routes: "/", "/projects", "/contributor", "/blog", "/contact", or relevant existing project slugs listed above).
+5. Keyword cannibalisation check & Product/FAQ schema note.
+
+Return ONLY valid JSON:
+{
+  "seo_title": "50-60 char SEO title",
+  "meta_description": "140-158 char natural meta description without em dashes",
+  "primary_keyword": "primary keyword",
+  "secondary_keywords": ["kw1", "kw2", "kw3", "kw4"],
+  "search_intent": "Transactional | Commercial Investigation | Informational",
+  "suggested_internal_links": ["/projects", "/contributor"],
+  "schema_note": "Recommended JSON-LD notes",
+  "heading_and_content_feedback": ["Concise constructive feedback item"],
+  "cannibalisation_risk": "Low / Medium explanation",
+  "seo_review_summary": "2-3 sentence verification summary from SEO Expert Agent"
+}
+`;
+
+  try {
+    const seoFeedback = await askGemini(prompt, { expectJson: true, temperature: 0.15 });
+    return { reviewed: true, feedback: sanitizeDeep(seoFeedback) };
+  } catch (err) {
+    return {
+      reviewed: false,
+      error: err.message,
+      feedback: null,
+    };
+  }
+}
+
+/**
+ * Step 3: Develop a unique, non-repeating Creative Concept for each Thumbnail.
+ */
+const THUMBNAIL_LAYOUTS = [
+  "split-dark-glass",
+  "centered-browser-stage",
+  "editorial-left-rail",
+  "blueprint-grid-lab",
+  "ivory-executive-split",
+  "diagonal-accent-showcase",
+];
+
+const COLOR_PALETTES = [
+  { name: "Cobalt Tech", bg: "linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #1E3A8A 100%)", accent: "#38BDF8", text: "#F8FAFC", sub: "#CBD5E1", cardBg: "rgba(255,255,255,0.08)", isDark: true },
+  { name: "Emerald Clinical", bg: "linear-gradient(135deg, #ECFDF5 0%, #F8FAFC 50%, #CCFBF1 100%)", accent: "#059669", text: "#0F172A", sub: "#475569", cardBg: "#FFFFFF", isDark: false },
+  { name: "Amber Warm Studio", bg: "linear-gradient(135deg, #FFFBEB 0%, #FFF7ED 55%, #FDE68A 100%)", accent: "#D97706", text: "#1E293B", sub: "#475569", cardBg: "#FFFFFF", isDark: false },
+  { name: "Indigo Midnight", bg: "linear-gradient(135deg, #111827 0%, #1E1B4B 60%, #312E81 100%)", accent: "#A78BFA", text: "#FFFFFF", sub: "#D1D5DB", cardBg: "rgba(255,255,255,0.09)", isDark: true },
+  { name: "Teal Engineering Paper", bg: "linear-gradient(135deg, #F8FAFC 0%, #E0F2FE 55%, #F1F5F9 100%)", accent: "#0284C7", text: "#0F172A", sub: "#334155", cardBg: "#FFFFFF", isDark: false },
+  { name: "Crimson FinTech", bg: "linear-gradient(135deg, #18181B 0%, #27272A 55%, #3F1D2B 100%)", accent: "#FB7185", text: "#FAFAFA", sub: "#D4D4D8", cardBg: "rgba(255,255,255,0.08)", isDark: true },
+];
+
+async function designUniqueThumbnailConcept(finalListing, recentHistory) {
+  const usedLayouts = new Set(recentHistory.slice(-3).map((h) => h.layout));
+  const usedPalettes = new Set(recentHistory.slice(-3).map((h) => h.palette));
+  const availableLayouts = THUMBNAIL_LAYOUTS.filter((l) => !usedLayouts.has(l));
+  const availablePalettes = COLOR_PALETTES.filter((p) => !usedPalettes.has(p.name));
+
+  const chosenLayout = (availableLayouts.length ? availableLayouts : THUMBNAIL_LAYOUTS)[
+    recentHistory.length % (availableLayouts.length || THUMBNAIL_LAYOUTS.length)
+  ];
+  const chosenPalette = (availablePalettes.length ? availablePalettes : COLOR_PALETTES)[
+    recentHistory.length % (availablePalettes.length || COLOR_PALETTES.length)
+  ];
+
+  const prompt = `
+You are a Creative Director designing a unique 1280x720 thumbnail for ONE specific project:
+Title: ${finalListing.title}
+Category: ${finalListing.category}
+Short Summary: ${finalListing.short_card_summary}
+Tech Stack: ${(finalListing.tech || []).join(", ")}
+Previous thumbnail headlines already used (DO NOT reuse wording or structure): ${recentHistory.slice(-5).map((h) => h.mainText).join(" | ") || "None"}
+
+Design project-specific thumbnail copy following Section 12.D:
+- "main_text": Bold, curiosity-driven 3 to 6 word headline specific to THIS project's real functionality (e.g. "IS YOUR RESUME ATS READY?" or "MONITOR CAMPUS ENERGY IN REAL TIME" or "SPOT EXPENSE FRAUD BEFORE PAYOUT"). NO generic clichés, NO em dashes.
+- "supporting_text": 3 to 6 word concrete subtitle naming its core capability.
+- "visual_badge": 1 concise domain/tech highlight pill (max 3 words).
+
+Return ONLY valid JSON:
+{
+  "main_text": "string",
+  "supporting_text": "string",
+  "visual_badge": "string"
+}
+`;
+
+  let textPlan = {
+    main_text: finalListing.title.toUpperCase().slice(0, 46),
+    supporting_text: finalListing.short_card_summary.slice(0, 56),
+    visual_badge: (finalListing.tech || [])[0] || finalListing.category,
+  };
+  try {
+    const aiText = await askGemini(prompt, { expectJson: true, temperature: 0.4 });
+    if (aiText?.main_text) textPlan = sanitizeDeep(aiText);
+  } catch {
+    // use clean deterministic fallback
   }
 
-  const escapeHtml = (s) =>
-    String(s || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  return { layout: chosenLayout, palette: chosenPalette, textPlan };
+}
 
-  const techBadges = (listing.tech || [])
-    .slice(0, 5)
+function escapeHtml(s) {
+  return String(s || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function renderUniqueThumbnail(browser, folderPath, slug, listing, screenshotPaths, concept) {
+  const filename = `${slug}-thumbnail.png`;
+  const outPath = path.join(folderPath, filename);
+
+  // Remove old generic thumbnail.png if replacing with descriptive <slug>-thumbnail.png
+  const legacyThumb = path.join(folderPath, "thumbnail.png");
+  if (fs.existsSync(legacyThumb) && legacyThumb !== outPath) {
+    try { fs.unlinkSync(legacyThumb); } catch {}
+  }
+
+  const readImgUri = (p) =>
+    p && fs.existsSync(p) ? `data:image/png;base64,${fs.readFileSync(p).toString("base64")}` : "";
+
+  const shot1 = readImgUri(screenshotPaths[0]);
+  const shot2 = readImgUri(screenshotPaths[1] || screenshotPaths[0]);
+  const { layout, palette, textPlan } = concept;
+  const techPills = (listing.tech || [])
+    .slice(0, 4)
     .map(
       (t) =>
-        `<span style="display:inline-flex;align-items:center;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,0.88);border:1px solid #E2E8F0;font-size:13px;font-weight:700;color:#0F172A;">${escapeHtml(t)}</span>`
+        `<span style="padding:6px 13px;border-radius:999px;font-size:13px;font-weight:700;background:${palette.cardBg};color:${palette.text};border:1px solid ${palette.isDark ? "rgba(255,255,255,0.18)" : "rgba(15,23,42,0.12)"};">${escapeHtml(t)}</span>`
     )
     .join("");
+
+  const frameStyle = `border-radius:16px;overflow:hidden;background:#FFFFFF;border:1px solid ${
+    palette.isDark ? "rgba(255,255,255,0.2)" : "rgba(15,23,42,0.14)"
+  };box-shadow:0 28px 64px -16px rgba(0,0,0,0.42);`;
+
+  let bodyHtml = "";
+
+  if (layout === "centered-browser-stage") {
+    bodyHtml = `
+      <div style="width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:42px 56px 0;text-align:center;">
+        <div style="max-width:920px;display:flex;flex-direction:column;align-items:center;gap:14px;">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <span style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;background:${palette.accent};color:#FFFFFF;">${escapeHtml(listing.category)}</span>
+            <span style="padding:6px 14px;border-radius:999px;font-size:12px;font-weight:800;background:${palette.cardBg};color:${palette.text};border:1px solid ${palette.accent}55;">${escapeHtml(textPlan.visual_badge)}</span>
+          </div>
+          <h1 style="font-size:44px;font-weight:900;line-height:1.08;letter-spacing:-0.025em;color:${palette.text};">${escapeHtml(textPlan.main_text)}</h1>
+          <p style="font-size:19px;font-weight:600;color:${palette.sub};">${escapeHtml(textPlan.supporting_text)}</p>
+        </div>
+        <div style="width:940px;height:405px;margin-top:18px;${frameStyle};border-bottom:none;border-bottom-left-radius:0;border-bottom-right-radius:0;">
+          <div style="height:28px;background:#F1F5F9;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid #E2E8F0;">
+            <span style="width:9px;height:9px;border-radius:50%;background:#EF4444;"></span>
+            <span style="width:9px;height:9px;border-radius:50%;background:#F59E0B;"></span>
+            <span style="width:9px;height:9px;border-radius:50%;background:#10B981;"></span>
+          </div>
+          ${shot1 ? `<img src="${shot1}" style="width:100%;height:377px;object-fit:cover;object-position:top center;display:block;" />` : ""}
+        </div>
+      </div>`;
+  } else if (layout === "blueprint-grid-lab") {
+    bodyHtml = `
+      <div style="position:absolute;inset:0;background-image:linear-gradient(${palette.accent}18 1px, transparent 1px), linear-gradient(90deg, ${palette.accent}18 1px, transparent 1px);background-size:36px 36px;"></div>
+      <div style="position:relative;z-index:2;width:100%;height:100%;display:flex;align-items:center;justify-content:space-between;padding:50px 56px;gap:36px;">
+        <div style="width:49%;display:flex;flex-direction:column;gap:18px;">
+          <div style="font-family:monospace;font-size:13px;font-weight:800;color:${palette.accent};letter-spacing:0.08em;text-transform:uppercase;">[ ${escapeHtml(listing.category)} • ${escapeHtml(textPlan.visual_badge)} ]</div>
+          <h1 style="font-size:44px;font-weight:900;line-height:1.1;color:${palette.text};">${escapeHtml(textPlan.main_text)}</h1>
+          <p style="font-size:18px;line-height:1.45;color:${palette.sub};font-weight:500;">${escapeHtml(textPlan.supporting_text)}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;">${techPills}</div>
+        </div>
+        <div style="width:48%;position:relative;height:440px;">
+          ${
+            shot2
+              ? `<div style="position:absolute;right:0;top:0;width:82%;${frameStyle};opacity:0.92;"><img src="${shot2}" style="width:100%;height:260px;object-fit:cover;object-position:top;display:block;"/></div>`
+              : ""
+          }
+          <div style="position:absolute;left:0;bottom:0;width:88%;${frameStyle};border:2px solid ${palette.accent};">
+            ${shot1 ? `<img src="${shot1}" style="width:100%;height:310px;object-fit:cover;object-position:top;display:block;"/>` : ""}
+          </div>
+        </div>
+      </div>`;
+  } else if (layout === "editorial-left-rail") {
+    bodyHtml = `
+      <div style="width:100%;height:100%;display:flex;">
+        <div style="width:44%;height:100%;padding:56px 46px;background:${palette.isDark ? "rgba(0,0,0,0.34)" : "#FFFFFF"};border-right:4px solid ${palette.accent};display:flex;flex-direction:column;justify-content:space-between;">
+          <div style="display:flex;flex-direction:column;gap:18px;">
+            <span style="align-self:flex-start;padding:6px 14px;border-radius:6px;font-size:12px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase;background:${palette.accent};color:#FFFFFF;">${escapeHtml(listing.category)}</span>
+            <h1 style="font-size:40px;font-weight:900;line-height:1.12;color:${palette.text};">${escapeHtml(textPlan.main_text)}</h1>
+            <p style="font-size:17px;line-height:1.48;color:${palette.sub};font-weight:500;">${escapeHtml(textPlan.supporting_text)}</p>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">${techPills}</div>
+        </div>
+        <div style="width:56%;height:100%;padding:48px;display:flex;align-items:center;justify-content:center;">
+          <div style="width:100%;${frameStyle};">
+            ${shot1 ? `<img src="${shot1}" style="width:100%;height:460px;object-fit:cover;object-position:top center;display:block;"/>` : ""}
+          </div>
+        </div>
+      </div>`;
+  } else {
+    // split-dark-glass / ivory-executive-split / diagonal-accent-showcase
+    const flip = layout === "diagonal-accent-showcase";
+    bodyHtml = `
+      <div style="position:absolute;inset:0;overflow:hidden;pointer-events:none;">
+        <div style="position:absolute;${flip ? "left:-120px;bottom:-120px;" : "right:-100px;top:-100px;"}width:520px;height:520px;border-radius:50%;background:radial-gradient(circle, ${palette.accent}35 0%, transparent 70%);"></div>
+      </div>
+      <div style="position:relative;z-index:2;width:100%;height:100%;display:flex;flex-direction:${flip ? "row-reverse" : "row"};align-items:center;justify-content:space-between;padding:52px 56px;gap:36px;">
+        <div style="width:48%;display:flex;flex-direction:column;gap:18px;">
+          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <span style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;text-transform:uppercase;background:${palette.accent};color:#FFFFFF;">${escapeHtml(listing.category)}</span>
+            <span style="padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;background:${palette.cardBg};color:${palette.text};border:1px solid ${palette.accent}66;">${escapeHtml(textPlan.visual_badge)}</span>
+          </div>
+          <h1 style="font-size:43px;font-weight:900;line-height:1.1;letter-spacing:-0.02em;color:${palette.text};">${escapeHtml(textPlan.main_text)}</h1>
+          <p style="font-size:18px;line-height:1.45;color:${palette.sub};font-weight:500;">${escapeHtml(textPlan.supporting_text)}</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;padding-top:4px;">${techPills}</div>
+        </div>
+        <div style="width:49%;display:flex;align-items:center;justify-content:center;">
+          <div style="width:100%;${frameStyle};transform:perspective(1100px) rotateY(${flip ? "4deg" : "-4deg"}) rotateX(1.5deg);">
+            <div style="height:28px;background:#F1F5F9;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid #E2E8F0;">
+              <span style="width:9px;height:9px;border-radius:50%;background:#EF4444;"></span>
+              <span style="width:9px;height:9px;border-radius:50%;background:#F59E0B;"></span>
+              <span style="width:9px;height:9px;border-radius:50%;background:#10B981;"></span>
+            </div>
+            ${shot1 ? `<img src="${shot1}" style="width:100%;height:385px;object-fit:cover;object-position:top center;display:block;" />` : ""}
+          </div>
+        </div>
+      </div>`;
+  }
 
   const html = `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  body {
-    width: 1280px; height: 720px; overflow: hidden;
-    background: radial-gradient(circle at 12% 18%, #FFFBEB 0%, #FAF7F2 48%, #FEF3C7 100%);
-    color: #0F172A; display: flex; align-items: center; justify-content: space-between;
-    padding: 52px 56px; position: relative;
-  }
-  .glow {
-    position: absolute; right: -120px; top: -120px; width: 620px; height: 620px; border-radius: 50%;
-    background: radial-gradient(circle, ${listing.accent_color}26 0%, transparent 70%); pointer-events: none;
-  }
-  .left { width: 51%; z-index: 2; display: flex; flex-direction: column; gap: 20px; }
-  .pill-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .cat-pill {
-    padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: 0.04em;
-    text-transform: uppercase; background: ${listing.accent_color}1A; color: ${listing.accent_color};
-    border: 1px solid ${listing.accent_color}44;
-  }
-  .price-pill {
-    padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 800;
-    background: #0F172A; color: #FFFFFF;
-  }
-  h1 { font-size: 44px; line-height: 1.12; font-weight: 900; letter-spacing: -0.02em; color: #0F172A; }
-  p.sub { font-size: 19px; line-height: 1.45; color: #475569; font-weight: 500; }
-  .tech { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px; }
-  .includes {
-    display: flex; gap: 18px; font-size: 14px; font-weight: 700; color: #047857; padding-top: 6px;
-  }
-  .right { width: 46%; z-index: 2; display: flex; align-items: center; justify-content: center; }
-  .browser {
-    width: 100%; border-radius: 18px; overflow: hidden; background: #FFFFFF;
-    border: 1px solid rgba(15,23,42,0.12);
-    box-shadow: 0 28px 60px -15px rgba(15,23,42,0.28), 0 0 0 6px rgba(255,255,255,0.65);
-    transform: perspective(1000px) rotateY(-4deg) rotateX(2deg);
-  }
-  .bar {
-    height: 30px; background: #F1F5F9; border-bottom: 1px solid #E2E8F0;
-    display: flex; align-items: center; gap: 7px; padding: 0 12px;
-  }
-  .dot { width: 10px; height: 10px; border-radius: 50%; }
-  .shot { width: 100%; height: 390px; object-fit: cover; object-position: top center; display: block; background: #0F172A; }
-  .brand { position: absolute; bottom: 26px; left: 56px; font-size: 14px; font-weight: 800; color: #64748B; letter-spacing: 0.02em; }
-  .brand span { color: #D97706; }
-</style>
+<style>* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }</style>
 </head>
-<body>
-  <div class="glow"></div>
-  <div class="left">
-    <div class="pill-row">
-      <span class="cat-pill">${escapeHtml(listing.category)}</span>
-      <span class="price-pill">₹49 • Ready for Viva</span>
-    </div>
-    <h1>${escapeHtml(listing.thumbnail_headline)}</h1>
-    <p class="sub">${escapeHtml(listing.thumbnail_tagline)}</p>
-    <div class="tech">${techBadges}</div>
-    <div class="includes">
-      <span>✓ Full Source Code</span>
-      <span>✓ SYNOPSIS & Viva Q&A</span>
-      <span>✓ Verified Setup</span>
-    </div>
-  </div>
-  <div class="right">
-    <div class="browser">
-      <div class="bar">
-        <span class="dot" style="background:#EF4444"></span>
-        <span class="dot" style="background:#F59E0B"></span>
-        <span class="dot" style="background:#10B981"></span>
-        <span style="margin-left:8px;font-size:11px;color:#64748B;font-weight:600;">projectbyai.com • Live Verified UI</span>
-      </div>
-      ${
-        screenshotDataUri
-          ? `<img class="shot" src="${screenshotDataUri}" />`
-          : `<div class="shot" style="display:flex;align-items:center;justify-content:center;color:#F8FAFC;font-size:24px;font-weight:800;padding:24px;text-align:center;">${escapeHtml(listing.title)}</div>`
-      }
-    </div>
-  </div>
-  <div class="brand">PROJECTBY<span>AI</span> • Verified Academic & Resume Projects</div>
+<body style="width:1280px;height:720px;overflow:hidden;position:relative;background:${palette.bg};">
+  ${bodyHtml}
 </body>
 </html>`;
 
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
   await page.setContent(html, { waitUntil: "load" });
-  await page.screenshot({ path: thumbPath });
+  await page.screenshot({ path: outPath });
   await page.close();
-  return thumbPath;
+
+  return filename;
 }
 
 export async function runAgent5Creative({ force = false, limit = 0, targetFolder = "" } = {}) {
@@ -350,10 +554,23 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
   const projectsDir = env.LOCAL_PROJECTS_DIR;
   const dateStr = getIstDateStr();
   ensureDir(REPORTS_DIR);
+  ensureDir(STATE_DIR);
 
   if (!fs.existsSync(projectsDir)) {
     throw new Error(`Projects directory not found: ${projectsDir}`);
   }
+
+  // Fetch existing marketplace slugs for SEO cannibalisation check
+  let existingCatalogSlugs = [];
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data } = await supabase.from("library_projects").select("slug");
+    existingCatalogSlugs = (data || []).map((r) => r.slug).filter(Boolean);
+  } catch {
+    // non-fatal
+  }
+
+  const thumbHistory = readJsonSafe(THUMB_HISTORY_PATH, { items: [] });
 
   let folders = fs
     .readdirSync(projectsDir, { withFileTypes: true })
@@ -365,7 +582,7 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
     folders = folders.filter((f) => f === targetFolder || f.includes(targetFolder));
   }
 
-  console.log(`[Agent 5 - Creative] Scanning ${folders.length} date-wise project folder(s)...`);
+  console.log(`[Agent 5 - Human Writer & Designer] Scanning ${folders.length} date-wise project folder(s)...`);
 
   const browser = await launchBrowser();
   const results = [];
@@ -376,10 +593,13 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
     for (const folderName of folders) {
       const folderPath = path.join(projectsDir, folderName);
       const listingJsonPath = path.join(folderPath, "product-listing.json");
-      const thumbPath = path.join(folderPath, "thumbnail.png");
-      const shot1Path = path.join(folderPath, "screenshot-1.png");
+      const filesInFolder = fs.readdirSync(folderPath);
+      const hasAnyThumb = filesInFolder.some((f) => /(?:^thumbnail\b|-thumbnail\b)\.(png|jpg|jpeg|webp)$/i.test(f));
+      const hasShot1 = fs.existsSync(path.join(folderPath, "screenshot-1.png"));
+      const existingListing = readJsonSafe(listingJsonPath, null);
+      const hasSeoCollab = Boolean(existingListing?.seo_review_summary);
 
-      if (!force && fs.existsSync(listingJsonPath) && fs.existsSync(thumbPath) && fs.existsSync(shot1Path)) {
+      if (!force && existingListing && hasAnyThumb && hasShot1 && hasSeoCollab) {
         results.push({ folder: folderName, action: "ALREADY_COMPLETE" });
         continue;
       }
@@ -388,54 +608,141 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
         continue;
       }
 
-      console.log(`[Agent 5 - Creative] Processing "${folderName}"...`);
+      console.log(`[Agent 5 - Human Writer & Designer] Processing "${folderName}"...`);
 
       try {
-        const synopsis = readDocIfExists(folderPath, ["SYNOPSIS.md", "synopsis.md", "VIVA.md", "viva.md"]);
-        const readme = readDocIfExists(folderPath, ["README.md", "readme.md"]);
-        const research = readDocIfExists(folderPath, ["research-report.md"]);
-        const qa = readDocIfExists(folderPath, ["qa-report.md"]);
-        const existingMd = readDocIfExists(folderPath, ["product-listing.md"]);
-
-        const combinedDocs = [
-          synopsis ? `=== SYNOPSIS / VIVA DOC ===\n${synopsis}` : "",
-          readme ? `=== README.md ===\n${readme}` : "",
-          existingMd ? `=== PRODUCT LISTING NOTES ===\n${existingMd}` : "",
-          research ? `=== RESEARCH REPORT ===\n${research.slice(0, 6000)}` : "",
-          qa ? `=== QA REPORT ===\n${qa.slice(0, 3000)}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n\n");
-
-        const listing =
-          !force && fs.existsSync(listingJsonPath)
-            ? readJsonSafe(listingJsonPath, null)
-            : await generateListingContent(folderName, combinedDocs);
-
-        writeJson(listingJsonPath, listing);
-
-        // Capture real screenshots by running app/
+        // 1. Capture live screenshots FIRST so we inspect actual UI before writing & thumbnail design
         const appDir = path.join(folderPath, "app");
         let screenshots = [];
         if (fs.existsSync(appDir)) {
           screenshots = await captureAppScreenshots(browser, appDir, folderPath, portCounter++);
         }
 
-        // Render studio 1280x720 thumbnail.png
-        await renderThumbnail(browser, folderPath, listing, screenshots[0] || null);
-        generatedCount++;
+        // 2. Read COMPLETE project folder documentation (especially full research-report.md!)
+        const research = readDocIfExists(folderPath, ["research report.md", "research-report.md"]);
+        const readme = readDocIfExists(folderPath, ["README.md", "readme.md"]);
+        const synopsis = readDocIfExists(folderPath, ["SYNOPSIS.md", "synopsis.md", "VIVA.md", "viva.md"]);
+        const qa = readDocIfExists(folderPath, ["qa-report.md"]);
+        const pkgOrReq =
+          readDocIfExists(appDir, ["requirements.txt", "package.json"]) ||
+          readDocIfExists(folderPath, ["requirements.txt", "package.json"]);
+        const { deliverables, fileTreeSummary } = collectFolderInventory(folderPath);
 
+        const completeContext = [
+          `FOLDER NAME: ${folderName}`,
+          `VERIFIED ROOT DELIVERABLES IN FOLDER: ${deliverables.join(", ")}`,
+          `SOURCE & FILE TREE INVENTORY:\n${fileTreeSummary}`,
+          pkgOrReq ? `DEPENDENCIES FILE (requirements.txt / package.json):\n${pkgOrReq}` : "",
+          research ? `COMPLETE RESEARCH REPORT (research-report.md):\n${research}` : "",
+          readme ? `COMPLETE README.md:\n${readme}` : "",
+          synopsis ? `COMPLETE SYNOPSIS / VIVA DOC:\n${synopsis}` : "",
+          qa ? `QA REPORT:\n${qa}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n");
+
+        // 3. Draft authentic human student-oriented content
+        const draft = await draftHumanProjectContent(folderName, completeContext, screenshots.length);
+
+        // 4. Collaborate with SEO Agent before finalizing
+        const seoCollab = await collaborateWithSeoAgent(draft, existingCatalogSlugs);
+        const seoFeedback = seoCollab.feedback;
+
+        // Apply natural SEO improvements without sacrificing human readability
+        const slug = slugify(draft.slug || folderName);
+        const finalListing = sanitizeDeep({
+          folderName,
+          slug,
+          title: draft.title,
+          category: draft.category || "Web Development",
+          price: 49,
+          short_card_summary: draft.short_card_summary,
+          detailed_description_html: draft.detailed_description_html,
+          main_features: draft.main_features || [],
+          technologies_used: draft.technologies_used || [],
+          technical_implementation: draft.technical_implementation || "",
+          learning_outcomes: draft.learning_outcomes || [],
+          requirements_and_setup: draft.requirements_and_setup || {},
+          deliverables_included: draft.what_you_receive || deliverables,
+          tech: draft.tech || [],
+          faqs: (draft.faqs || []).slice(0, 10),
+          // SEO Expert Collaboration outputs (Section 7 & 10)
+          seo_title: seoFeedback?.seo_title || draft.title,
+          meta_description: seoFeedback?.meta_description || draft.short_card_summary,
+          primary_keyword: seoFeedback?.primary_keyword || (draft.proposed_keywords || [])[0] || slug.replace(/-/g, " "),
+          secondary_keywords: seoFeedback?.secondary_keywords || (draft.proposed_keywords || []).slice(1, 5),
+          suggested_internal_links: seoFeedback?.suggested_internal_links || ["/projects", "/contributor"],
+          seo_review_summary: seoCollab.reviewed
+            ? seoFeedback?.seo_review_summary || "Reviewed with SEO Expert Agent."
+            : `SEO review pending (${seoCollab.error || "SEO agent unavailable"})`,
+          generatedAt: new Date().toISOString(),
+        });
+
+        // 5. Design unique non-repeating project thumbnail with descriptive filename
+        const concept = await designUniqueThumbnailConcept(finalListing, thumbHistory.items);
+        const thumbFilename = await renderUniqueThumbnail(
+          browser,
+          folderPath,
+          slug,
+          finalListing,
+          screenshots,
+          concept
+        );
+
+        finalListing.thumbnail_filename = thumbFilename;
+        finalListing.thumbnail_concept = {
+          layout: concept.layout,
+          palette: concept.palette.name,
+          main_text: concept.textPlan.main_text,
+        };
+
+        thumbHistory.items.push({
+          folder: folderName,
+          slug,
+          layout: concept.layout,
+          palette: concept.palette.name,
+          mainText: concept.textPlan.main_text,
+          createdAt: new Date().toISOString(),
+        });
+
+        writeJson(listingJsonPath, finalListing);
+
+        // Also save clean human-readable Markdown handoff for Coordinator / review
+        const listingMd = [
+          `# ${finalListing.title}`,
+          `- **URL Slug:** \`/projects/${finalListing.slug}\``,
+          `- **Category:** ${finalListing.category} | **Price:** ₹${finalListing.price}`,
+          `- **Thumbnail:** \`${thumbFilename}\` (${concept.layout} • ${concept.palette.name})`,
+          `- **SEO Title:** ${finalListing.seo_title}`,
+          `- **Meta Description:** ${finalListing.meta_description}`,
+          `- **Primary Keyword:** ${finalListing.primary_keyword}`,
+          `- **SEO Review:** ${finalListing.seo_review_summary}`,
+          "",
+          "## Short Card Summary",
+          finalListing.short_card_summary,
+          "",
+          "## Complete Project Content (HTML Ready for Admin Panel)",
+          finalListing.detailed_description_html,
+          "",
+          "## Frequently Asked Questions",
+          ...(finalListing.faqs || []).map((f, i) => `**${i + 1}. ${f.question}**\n${f.answer}\n`),
+        ].join("\n");
+        fs.writeFileSync(path.join(folderPath, "product-listing-final.md"), listingMd, "utf8");
+
+        generatedCount++;
         results.push({
           folder: folderName,
-          slug: listing.slug,
-          title: listing.title,
+          slug,
+          title: finalListing.title,
+          thumbnailFile: thumbFilename,
+          thumbnailConcept: `${concept.layout} / ${concept.palette.name}`,
           screenshotsCaptured: screenshots.length,
-          hasThumbnail: fs.existsSync(thumbPath),
-          faqCount: (listing.faqs || []).length,
+          seoReviewed: seoCollab.reviewed,
+          faqCount: (finalListing.faqs || []).length,
           action: "GENERATED",
         });
       } catch (folderErr) {
-        console.warn(`[Agent 5 - Creative] Error on "${folderName}": ${folderErr.message}`);
+        console.warn(`[Agent 5 - Human Writer & Designer] Error on "${folderName}": ${folderErr.message}`);
         results.push({
           folder: folderName,
           action: "ERROR",
@@ -447,10 +754,13 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
     await browser.close();
   }
 
+  writeJson(THUMB_HISTORY_PATH, thumbHistory);
+
   const report = {
-    agent: "Agent 5 — Creative Content, Thumbnail & Screenshot Agent",
+    agent: "Agent 5 — Human Project Content Writer & Visual Thumbnail Designer",
     date: dateStr,
     generatedAt: getIstTimestamp(),
+    skill: ".agents/skills/human-project-content-writer/SKILL.md",
     summary: {
       scanned: folders.length,
       generatedNow: results.filter((r) => r.action === "GENERATED").length,
@@ -460,17 +770,16 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
   };
 
   const mdLines = [
-    `# Agent 5 — Creative Content, Thumbnail & Screenshot Report (${dateStr})`,
+    `# Agent 5 — Human Project Content & Thumbnail Report (${dateStr})`,
     `- **Generated At:** ${report.generatedAt}`,
-    `- **Folders Scanned:** ${report.summary.scanned}`,
-    `- **Assets Generated Now:** ${report.summary.generatedNow}`,
-    `- **Already Complete:** ${report.summary.alreadyComplete}`,
+    `- **Skill:** \`human-project-content-writer\``,
+    `- **Folders Scanned:** ${report.summary.scanned} | **Generated Now:** ${report.summary.generatedNow} | **Already Complete:** ${report.summary.alreadyComplete}`,
     "",
-    "## Asset Details",
+    "## Asset & Content Details",
     ...results.map((r) =>
       r.action === "GENERATED"
-        ? `- **${r.folder}** (\`${r.slug}\`) -> Generated \`thumbnail.png\`, **${r.screenshotsCaptured} live screenshot(s)**, \`product-listing.json\` (summary + HTML details + ${r.faqCount} FAQs)`
-        : `- **${r.folder}** -> ${r.action}`
+        ? `- **${r.folder}** (\`${r.slug}\`) -> Thumbnail \`${r.thumbnailFile}\` (${r.thumbnailConcept}), **${r.screenshotsCaptured} screenshots**, SEO reviewed: **${r.seoReviewed ? "Yes" : "Pending"}**, ${r.faqCount} FAQs`
+        : `- **${r.folder}** -> ${r.action}${r.reason ? `: ${r.reason}` : ""}`
     ),
     "",
   ];
@@ -487,7 +796,7 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
   }
 
   console.log(
-    `[Agent 5 - Creative] Completed. Generated: ${report.summary.generatedNow}, Already Complete: ${report.summary.alreadyComplete}`
+    `[Agent 5 - Human Writer & Designer] Completed. Generated: ${report.summary.generatedNow}, Already Complete: ${report.summary.alreadyComplete}`
   );
   return report;
 }
@@ -502,7 +811,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   runAgent5Creative({ force, limit, targetFolder })
     .then(() => process.exit(0))
     .catch((err) => {
-      console.error("Agent 5 Creative failed:", err);
+      console.error("Agent 5 Human Content Writer failed:", err);
       process.exit(1);
     });
 }
