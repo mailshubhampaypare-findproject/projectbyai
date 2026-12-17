@@ -59,7 +59,7 @@ export async function runAgent3Developer({ maxTasks = 2, dryRun = false } = {}) 
       if (fs.existsSync(absPath)) {
         const content = fs.readFileSync(absPath, "utf8");
         fileSnapshots[absPath] = content;
-        targetContexts.push(`FILE: ${relPath}\n\`\`\`\n${content.slice(0, 18000)}\n\`\`\``);
+        targetContexts.push(`FILE: ${relPath}\n\`\`\`\n${content.slice(0, 45000)}\n\`\`\``);
       } else {
         fileSnapshots[absPath] = null;
         targetContexts.push(`FILE: ${relPath} (does not exist yet — create if needed)`);
@@ -84,6 +84,7 @@ CRITICAL RULES:
 - Only return exact string replacements where "target" matches an exact substring currently in the file (preserving whitespace), OR action "create" for a brand-new file.
 - Never remove existing unrelated code or comments.
 - Never introduce unimported components/icons.
+- FACTUAL ACCURACY: For ProjectbyAI (Eduprojects Solution, https://www.projectbyai.com), use ONLY real verified platform facts (Academic project marketplace starting at ₹49 with source code, SYNOPSIS & viva Q&A; 70% contributor royalty; real routes /, /projects, /contributor, /blog, /contact, /privacy, /terms-and-condition, /refund; contact email contact@projectbyai.com). NEVER invent fake URLs like /docs or /app.
 
 Return ONLY valid JSON:
 {

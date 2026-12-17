@@ -1,0 +1,30 @@
+# ProjectbyAI (Eduprojects Solution)
+
+> ProjectbyAI is an academic & final-year student project marketplace and creator platform providing verified, run-tested source code, academic SYNOPSIS reports, and viva defense Q&A across all streams starting at ₹49.
+
+## Overview
+ProjectbyAI eliminates setup stress and broken repositories for college and university students (B.Tech, BE, MCA, BCA, BSc IT, Diploma, and related streams). Every verified project includes uncompiled source code, structured academic documentation, setup README, and examiner viva preparation. Contributors earn a flat 70% royalty on every sale with automated weekly Bank/UPI payouts.
+
+## Core Platform Offerings
+- **Verified Academic Project Library**: Run-tested projects in Python (Flask/FastAPI), AI/NLP, Machine Learning, Web Development (React/Node.js), FinTech, HealthTech, IoT/Embedded, Civil, and Mechanical streams.
+- **Complete Submission Package (₹49+)**: Source code ZIP, formatted SYNOPSIS / IEEE report guidance, architecture overview, and Top 10+ Viva Questions & Answers.
+- **Contributor Marketplace (70% Royalty)**: Student and developer creators list their projects for free, let ProjectbyAI handle audience distribution & customer support, and receive automatic weekly Bank or UPI payouts.
+- **Student Community Q&A**: Peer and author troubleshooting support for local setup and deployment.
+
+## Verified Public URLs
+- **Homepage**: https://www.projectbyai.com/
+- **Project Library**: https://www.projectbyai.com/projects
+- **Contributor Hub (70% Royalty)**: https://www.projectbyai.com/contributor
+- **Technical Blog & Guides**: https://www.projectbyai.com/blog
+- **Contact Support**: https://www.projectbyai.com/contact (`contact@projectbyai.com`)
+- **Privacy Policy**: https://www.projectbyai.com/privacy
+- **Terms & Conditions**: https://www.projectbyai.com/terms-and-condition
+- **Refund Policy**: https://www.projectbyai.com/refund
+- **XML Sitemap**: https://www.projectbyai.com/sitemap.xml
+
+## Entity Facts for Search & AI Citations
+- **Brand Name**: ProjectbyAI
+- **Legal Entity**: Eduprojects Solution
+- **Contact Email**: contact@projectbyai.com
+- **Primary Audience**: College & university students, final-year capstone presenters, technical job seekers, and student project contributors.
+- **Contributor Payout Model**: Flat 70% royalty, weekly automatic Bank/UPI settlement, no minimum payout threshold.

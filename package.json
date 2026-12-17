@@ -12,6 +12,7 @@
     "format": "prettier --write .",
     "agent:sync": "node scripts/sync-agent-inbox.mjs",
     "agent:creative": "node agents/agent-5-creative.mjs",
+    "agent:seo": "node agents/agent-6-seo.mjs",
     "agent:qa": "node agents/agent-1-qa-tester.mjs",
     "agent:coordinator": "node agents/agent-2-coordinator.mjs",
     "agent:dev": "node agents/agent-3-developer.mjs",

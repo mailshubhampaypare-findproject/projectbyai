@@ -28,6 +28,7 @@ import { runAgent1QaTester } from "./agent-1-qa-tester.mjs";
 import { runAgent2Coordinator } from "./agent-2-coordinator.mjs";
 import { runAgent3Developer } from "./agent-3-developer.mjs";
 import { runAgent5Creative } from "./agent-5-creative.mjs";
+import { runAgent6Seo } from "./agent-6-seo.mjs";
 
 const CEO_PLAN_PATH = path.join(STATE_DIR, "ceo-plan.json");
 const DEV_TASKS_PATH = path.join(STATE_DIR, "dev-tasks.json");
@@ -106,7 +107,67 @@ export async function runAgent4Ceo({ dryRun = false, skipBuild = false, allowMis
     };
   }
 
-  // 2. Developer Agent (Agent 3) — work on CEO-assigned pending tasks
+  // 3. SEO Expert Agent (Agent 6) — crawl live site, audit Technical/On-Page/Schema/AEO/GEO, escalate tasks to CEO
+  console.log("[CEO] Dispatching Agent 6 (SEO Expert Daily Audit)...");
+  let seoReport = { seoHealthScore: null, crawlSummary: {}, ruleIssues: [], aiAudit: null };
+  try {
+    seoReport = await runAgent6Seo();
+  } catch (err) {
+    seoReport = {
+      agent: "Agent 6 — SEO Expert",
+      error: err.message,
+      seoHealthScore: null,
+      crawlSummary: {},
+      ruleIssues: [],
+      aiAudit: null,
+    };
+  }
+
+  // CEO evaluates SEO findings and assigns concrete tasks to dedicated team members
+  const devTaskStateBefore = readJsonSafe(DEV_TASKS_PATH, { tasks: [] });
+  const existingTitles = new Set((devTaskStateBefore.tasks || []).map((t) => String(t.title || "").toLowerCase()));
+  const seoAssignmentsForDev = [];
+  const seoAssignmentsForContent = [];
+  const seoAssignmentsForFounder = [];
+
+  for (const t of seoReport.aiAudit?.ceoTaskAssignments || []) {
+    if (t.assignedTo === "agent_3_developer") {
+      if (!existingTitles.has(String(t.title || "").toLowerCase())) {
+        const isSafeAutoSeo =
+          ["HIGH", "CRITICAL", "MEDIUM"].includes(t.priority) &&
+          seoAssignmentsForDev.length < 2 &&
+          Array.isArray(t.targetFiles) &&
+          t.targetFiles.length > 0 &&
+          !t.targetFiles.some((f) => f.includes("admin.tsx") || f.includes(".sql") || f.includes(".."));
+        if (isSafeAutoSeo) {
+          const newTask = {
+            id: t.id || `SEO-${Date.now()}`,
+            title: t.title,
+            priority: String(t.priority || "medium").toLowerCase(),
+            status: dryRun ? "pending_review" : "pending",
+            autoApply: true,
+            assignedBy: "CEO (from Agent 6 SEO)",
+            targetFiles: t.targetFiles,
+            description: `${t.whyItMatters || ""}\nImplementation: ${t.description}`,
+          };
+          devTaskStateBefore.tasks.push(newTask);
+          existingTitles.add(t.title.toLowerCase());
+          seoAssignmentsForDev.push(newTask);
+        }
+      }
+    } else if (t.assignedTo === "agent_5_creative") {
+      seoAssignmentsForContent.push(t);
+    } else {
+      seoAssignmentsForFounder.push(t);
+    }
+  }
+  if (seoAssignmentsForDev.length > 0 && !dryRun) {
+    devTaskStateBefore.updatedAt = new Date().toISOString();
+    writeJson(DEV_TASKS_PATH, devTaskStateBefore);
+    console.log(`[CEO] Assigned ${seoAssignmentsForDev.length} SEO task(s) to Agent 3 (Developer).`);
+  }
+
+  // 4. Developer Agent (Agent 3) — work on CEO-assigned pending tasks
   console.log("[CEO] Dispatching Agent 3 (Developer)...");
   let devReport;
   try {
@@ -186,6 +247,7 @@ export async function runAgent4Ceo({ dryRun = false, skipBuild = false, allowMis
     `| **Agent 1** | QA, Security & Code Tester | **${qaReport.overallStatus}** | Build: ${qaReport.buildResult?.ok ? "PASS" : "FAIL/SKIP"} • Security Alerts: ${(qaReport.securityFindings || []).length} • Live Routes: ${(qaReport.httpResults || []).filter((r) => r.ok).length}/${(qaReport.httpResults || []).length} OK |`,
     `| **Agent 5** | Creative Thumbnail & Content | **${creativeReport.error ? "ERROR" : "ACTIVE"}** | Generated Now: ${creativeReport.summary?.generatedNow || 0} • Complete: ${creativeReport.summary?.alreadyComplete || 0} / ${creativeReport.summary?.scanned || 0} |`,
     `| **Agent 2** | Marketplace Coordinator | **${coordinatorReport.error ? "ERROR" : "ACTIVE"}** | Uploaded: ${coordinatorReport.summary?.uploadedNow || 0} • Waiting Thumbnail: ${coordinatorReport.summary?.waitingForThumbnail || 0} • Live: ${coordinatorReport.summary?.alreadyPublished || 0} |`,
+    `| **Agent 6** | Daily SEO Expert (Technical/AEO/GEO) | **${seoReport.error ? "ERROR" : "ACTIVE"}** | Health: ${seoReport.seoHealthScore ?? "N/A"}/100 • Pages Crawled: ${seoReport.crawlSummary?.pagesCrawled || 0} • Assigned to Dev: ${seoAssignmentsForDev.length} |`,
     `| **Agent 3** | Full-Stack Developer | **${devReport.error ? "ERROR" : "ACTIVE"}** | Tasks Processed: ${devReport.tasksProcessed || 0} • Pending Queue: ${(devTaskState.tasks || []).filter((t) => t.status === "pending").length} |`,
     "",
     "## 3. Coordinator Action Summary (Agent on work/projects → Project Library @ ₹49)",
@@ -198,7 +260,13 @@ export async function runAgent4Ceo({ dryRun = false, skipBuild = false, allowMis
       ? ["- All automated security rules passed cleanly."]
       : (qaReport.securityFindings || []).map((f) => `- **[${f.severity}] ${f.id}:** ${f.title} (\`${f.file}\`)`)),
     "",
-    "## 5. CEO Analysis & Next-Day Execution Plan",
+    "## 5. SEO Audit & CEO Team Assignments (Agent 6 → Agent 4 → Agent 3 / Agent 5)",
+    `- **Measured SEO Health Score:** ${seoReport.seoHealthScore ?? "N/A"}/100 | **Crawled Pages:** ${seoReport.crawlSummary?.pagesCrawled || 0} | **Rule Issues:** ${seoReport.crawlSummary?.ruleIssueCount || 0}`,
+    ...seoAssignmentsForDev.map((t) => `- **Assigned to Agent 3 (Developer):** \`${t.id}\` — ${t.title}`),
+    ...seoAssignmentsForContent.map((t) => `- **Assigned to Agent 5 (Content):** ${t.title}`),
+    ...seoAssignmentsForFounder.map((t) => `- **Off-Page / Manual Founder Task:** ${t.title}`),
+    "",
+    "## 6. CEO Analysis & Next-Day Execution Plan",
     ceoSummary,
     "",
   ].join("\n");

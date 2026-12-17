@@ -176,7 +176,7 @@ export async function askGemini(prompt, { expectJson = false, model = "gemini-2.
     throw new Error("GEMINI_API_KEY is not configured.");
   }
 
-  const models = [model, "gemini-2.5-pro", "gemini-2.0-flash"].filter((v, i, a) => a.indexOf(v) === i);
+  const models = [model, "gemini-3.8-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"].filter((v, i, a) => a.indexOf(v) === i);
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {

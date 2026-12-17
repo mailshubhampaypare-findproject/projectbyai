@@ -23,3 +23,5 @@ This workspace runs a 4-agent team locally via Antigravity and 24/7 in the cloud
    - Orchestrates Agents 5, 2, 3, and 1 daily, assigns tasks, reviews QA/security & upload reports, tracks live Supabase KPIs, and generates Daily CEO Reports in `agents/reports/daily/`.
 5. **Agent 5 — Creative Content, Thumbnail & Screenshot Agent** (`agents/agent-5-creative.mjs`, `.agents/skills/agent-5-creative/SKILL.md`)
    - Reads `SYNOPSIS.md`, `README.md`, and docs in each project folder, generates short card summary + detailed HTML description + 10 FAQs (`product-listing.json`), launches the live app to capture UI screenshots (`screenshot-*.png`), renders a 1280×720 `thumbnail.png`, and hands off to Agent 2.
+6. **Agent 6 — Daily SEO Expert Agent** (`agents/agent-6-seo.mjs`, `.agents/skills/seo-expert/SKILL.md`)
+   - Crawls `projectbyai.com` daily (`robots.txt`, `sitemap.xml`, `/llms.txt`, and all public/project/blog pages), audits Technical SEO, On-Page SEO, Keyword opportunities, Structured Data (JSON-LD), AEO/GEO/LLM readiness, reports to Agent 4 (CEO), and triggers CEO task assignments for Agent 3 (Developer) and Agent 5 (Creative).

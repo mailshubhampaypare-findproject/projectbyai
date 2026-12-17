@@ -3,6 +3,7 @@ Allow: /
 
 # Disallow specific private folders or files if needed
 Disallow: /admin/
+Disallow: /dashboard/
 Disallow: /private/
 
 # Link to your sitemap

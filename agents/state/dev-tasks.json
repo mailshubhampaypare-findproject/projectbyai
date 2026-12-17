@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T08:30:00.000Z",
+  "updatedAt": "2026-12-17T14:30:37.448Z",
   "tasks": [
     {
       "id": "DEV-001",
@@ -27,6 +27,41 @@
       "description": "Removed invalid nested <Link to='/'> wrapper around <BrandLogo /> (which already renders an <a> element) in src/routes/contributor.tsx.",
       "notes": "Replaced outer <Link> with <div> container so React SSR and client DOM match with zero nested anchor hydration mismatch.",
       "qaVerifiedAt": "2026-12-17T14:11:06.613Z"
+    },
+    {
+      "id": "SEO-AUTO-1",
+      "title": "robots.txt does not disallow private /dashboard authenticated routes",
+      "priority": "medium",
+      "status": "completed_awaiting_qa",
+      "autoApply": true,
+      "assignedBy": "CEO (from Agent 6 SEO)",
+      "targetFiles": [
+        "public/robots.txt"
+      ],
+      "description": "Detected automatically during live technical/on-page SEO audit on https://www.projectbyai.com/robots.txt.\nImplementation: Add `Disallow: /dashboard` and `Disallow: /admin` to public/robots.txt so search crawlers skip authenticated shells.",
+      "completedAt": "2026-12-17T14:33:15.695Z",
+      "touchedFiles": [
+        "public/robots.txt"
+      ],
+      "notes": "Updated public/robots.txt to explicitly disallow search crawlers from accessing private /dashboard and /admin authenticated routes."
+    },
+    {
+      "id": "SEO-AUTO-2",
+      "title": "Missing /llms.txt for LLM / GEO / AEO discoverability",
+      "priority": "medium",
+      "status": "verified_by_qa",
+      "autoApply": true,
+      "assignedBy": "CEO (from Agent 6 SEO)",
+      "targetFiles": [
+        "public/llms.txt"
+      ],
+      "description": "Detected automatically during live technical/on-page SEO audit on https://www.projectbyai.com/llms.txt.\nImplementation: Create public/llms.txt summarizing ProjectbyAI, verified project categories, URLs, and citation-ready entity facts for ChatGPT/Perplexity/Gemini.",
+      "completedAt": "2026-12-17T14:31:04.934Z",
+      "touchedFiles": [
+        "public/llms.txt"
+      ],
+      "notes": "Created public/llms.txt to provide AI agents, LLMs, and search engines with a structured summary of ProjectbyAI, platform categories, and citation-ready entity facts for GEO and AEO discoverability.",
+      "qaVerifiedAt": "2026-12-17T14:31:42.414Z"
     }
   ]
 }
