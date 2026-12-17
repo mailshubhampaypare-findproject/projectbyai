@@ -15,6 +15,62 @@
       "palette": "Amber Warm Studio",
       "mainText": "DIAGNOSE RF LINK FAILURES INSTANTLY",
       "createdAt": "2026-12-17T15:37:52.860Z"
+    },
+    {
+      "folder": "2026-12-11-citeguard-local-citation-rag",
+      "slug": "citeguard-local-citation-rag",
+      "layout": "ivory-executive-split",
+      "palette": "Teal Engineering Paper",
+      "mainText": "STOP HALLUCINATING RESEARCH PAPERS",
+      "createdAt": "2026-12-17T16:09:08.228Z"
+    },
+    {
+      "folder": "2026-12-16-campusride-shuttle-seat-portal",
+      "slug": "campusride-shuttle-seat-portal",
+      "layout": "centered-browser-stage",
+      "palette": "Emerald Clinical",
+      "mainText": "SKIP THE SHUTTLE CROWD",
+      "createdAt": "2026-12-17T16:11:16.154Z"
+    },
+    {
+      "folder": "2026-12-12-finguard-expense-fraud-portal",
+      "slug": "finguard-expense-fraud-portal",
+      "layout": "blueprint-grid-lab",
+      "palette": "Indigo Midnight",
+      "mainText": "CATCH EXPENSE FRAUD INSTANTLY",
+      "createdAt": "2026-12-17T16:19:52.833Z"
+    },
+    {
+      "folder": "2026-12-13-structsafe-civil-beam-boq-ml",
+      "slug": "structsafe-civil-beam-boq-ml",
+      "layout": "diagonal-accent-showcase",
+      "palette": "Crimson FinTech",
+      "mainText": "PREDICT CONCRETE STRENGTH WITH ML",
+      "createdAt": "2026-12-17T16:21:17.104Z"
+    },
+    {
+      "folder": "2026-12-15-geartwin-mechanical-maintenance",
+      "slug": "geartwin-mechanical-maintenance",
+      "layout": "split-dark-glass",
+      "palette": "Cobalt Tech",
+      "mainText": "PREDICT MECHANICAL FAILURE BEFORE BREAKDOWN",
+      "createdAt": "2026-12-17T16:24:06.902Z"
+    },
+    {
+      "folder": "2026-12-10-smart-campus-energy-monitor",
+      "slug": "smart-campus-energy-monitor",
+      "layout": "editorial-left-rail",
+      "palette": "Amber Warm Studio",
+      "mainText": "IS YOUR CAMPUS WASTING POWER?",
+      "createdAt": "2026-12-17T16:43:19.797Z"
+    },
+    {
+      "folder": "2026-12-14-mediqueue-clinic-token-manager",
+      "slug": "mediqueue-clinic-token-manager",
+      "layout": "ivory-executive-split",
+      "palette": "Teal Engineering Paper",
+      "mainText": "STOP WAITING IN CLINIC QUEUES",
+      "createdAt": "2026-12-17T16:43:55.568Z"
     }
   ]
 }

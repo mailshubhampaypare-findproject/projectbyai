@@ -1,11 +1,11 @@
 {
   "agent": "Agent 2 — Coordinator & Marketplace Uploader",
   "date": "2026-12-17",
-  "generatedAt": "17/12/2026, 7:59:59 pm IST",
+  "generatedAt": "17/12/2026, 10:14:04 pm IST",
   "summary": {
     "totalInboxFolders": 9,
     "uploadedNow": 0,
-    "alreadyPublished": 9,
+    "alreadyPublished": 7,
     "waitingForThumbnail": 0,
     "errors": 0
   },
@@ -18,7 +18,9 @@
     {
       "folder": "2026-12-10-smart-campus-energy-monitor",
       "slug": "smart-campus-energy-monitor",
-      "action": "ALREADY_PUBLISHED"
+      "title": "VoltPulse Smart Campus Energy and Carbon Footprint IoT Monitor",
+      "url": "https://www.projectbyai.com/projects/smart-campus-energy-monitor",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     },
     {
       "folder": "2026-12-11-citeguard-local-citation-rag",
@@ -38,7 +40,9 @@
     {
       "folder": "2026-12-14-mediqueue-clinic-token-manager",
       "slug": "mediqueue-clinic-token-manager",
-      "action": "ALREADY_PUBLISHED"
+      "title": "MediQueue Clinic Token, Prescription & Doctor Slot Manager",
+      "url": "https://www.projectbyai.com/projects/mediqueue-clinic-token-manager",
+      "action": "UPDATED_CONTENT_AND_MEDIA"
     },
     {
       "folder": "2026-12-15-geartwin-mechanical-maintenance",

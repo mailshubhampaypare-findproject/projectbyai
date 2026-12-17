@@ -277,7 +277,10 @@ Return ONLY valid JSON with these exact fields:
 Generate 10 high-value, non-repetitive FAQs covering: what the project is about, languages/libraries used, how to run it locally, included source code & documentation deliverables, viva/final-year suitability, customization, technical workings, and requirements.
 `;
 
-  const draft = await askGemini(prompt, { expectJson: true, temperature: 0.25 });
+  let draft = await askGemini(prompt, { expectJson: true, temperature: 0.25 });
+  if (Array.isArray(draft)) draft = draft[0] || {};
+  if (!draft.title) draft.title = fallbackSlug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  if (!draft.short_card_summary) draft.short_card_summary = draft.description || `${draft.title} academic source code project.`;
   return sanitizeDeep(draft);
 }
 
@@ -390,9 +393,9 @@ Return ONLY valid JSON:
 `;
 
   let textPlan = {
-    main_text: finalListing.title.toUpperCase().slice(0, 46),
-    supporting_text: finalListing.short_card_summary.slice(0, 56),
-    visual_badge: (finalListing.tech || [])[0] || finalListing.category,
+    main_text: String(finalListing.title || "PROJECT PREVIEW").toUpperCase().slice(0, 46),
+    supporting_text: String(finalListing.short_card_summary || "").slice(0, 56),
+    visual_badge: (finalListing.tech || [])[0] || finalListing.category || "Academic Project",
   };
   try {
     const aiText = await askGemini(prompt, { expectJson: true, temperature: 0.4 });

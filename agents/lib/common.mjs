@@ -177,13 +177,15 @@ export async function uploadBufferToSupabase(supabase, storagePath, buffer, cont
   return data.publicUrl;
 }
 
-export async function askGemini(prompt, { expectJson = false, model = "gemini-2.5-flash", temperature = 0.2 } = {}) {
+export async function askGemini(prompt, { expectJson = false, model = "gemini-3-flash-preview", temperature = 0.2 } = {}) {
   const env = loadEnv();
   if (!env.GEMINI_API_KEY) {
     throw new Error("GEMINI_API_KEY is not configured.");
   }
 
-  const models = [model, "gemini-2.5-flash-lite"].filter((v, i, a) => a.indexOf(v) === i);
+  const models = [model, "gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"].filter(
+    (v, i, a) => a.indexOf(v) === i
+  );
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
@@ -193,7 +195,7 @@ export async function askGemini(prompt, { expectJson = false, model = "gemini-2.
   };
 
   let lastErr = null;
-  for (let attempt = 1; attempt <= 4; attempt++) {
+  for (let attempt = 1; attempt <= 5; attempt++) {
     const activeModel = models[(attempt - 1) % models.length];
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${env.GEMINI_API_KEY}`;
     try {
@@ -201,6 +203,7 @@ export async function askGemini(prompt, { expectJson = false, model = "gemini-2.
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(45000),
       });
       if (!res.ok) {
         const errText = await res.text();

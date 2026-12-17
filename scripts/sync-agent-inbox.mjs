@@ -179,18 +179,18 @@ export async function syncAgentInbox({ force = false, verbose = true } = {}) {
       }
     }
 
-    // 3. Sync thumbnail image
+    // 3. Sync thumbnail image (preserve SEO-friendly descriptive filename)
     let thumbnailUrl = null;
     if (info.thumbnail && fs.existsSync(info.thumbnail.path)) {
       const hash = sha256File(info.thumbnail.path);
-      const cacheKey = `${dir.name}/thumbnail`;
-      const ext = path.extname(info.thumbnail.fileName).toLowerCase() || ".png";
+      const cacheKey = `${dir.name}/thumbnail/${info.thumbnail.fileName}`;
+      const thumbFile = path.basename(info.thumbnail.fileName);
       if (cache[cacheKey]?.hash === hash && cache[cacheKey]?.url) {
         thumbnailUrl = cache[cacheKey].url;
       } else {
         thumbnailUrl = await uploadBufferToSupabase(
           supabase,
-          `${remoteBase}/media/thumbnail${ext}`,
+          `${remoteBase}/media/${thumbFile}`,
           fs.readFileSync(info.thumbnail.path),
           getMimeType(info.thumbnail.path)
         );

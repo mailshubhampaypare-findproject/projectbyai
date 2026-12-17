@@ -161,22 +161,61 @@ export async function runAgent2Coordinator({ allowMissingThumbnail = false, dryR
     const existing = existingBySlug.get(slug);
 
     if (existing) {
-      // Check if previously published project gained new thumbnail/screenshots locally
-      if (
-        item.thumbnailUrl &&
-        existing.thumbnail &&
-        existing.thumbnail.includes("unsplash.com") &&
-        !dryRun
-      ) {
-        await supabase
+      let agent5Meta = null;
+      if (item.docUrls?.productListingJson) {
+        try {
+          const rawJson = await fetchText(item.docUrls.productListingJson);
+          if (rawJson) {
+            const parsed = JSON.parse(rawJson);
+            if (parsed?.title && parsed?.short_card_summary && parsed?.detailed_description_html) {
+              agent5Meta = parsed;
+            }
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      const desiredThumb = item.thumbnailUrl
+        ? `${item.thumbnailUrl}||${(agent5Meta?.title || existing.title || slug).replace(/\|/g, "")} Thumbnail`
+        : existing.thumbnail;
+
+      const needsUpgrade =
+        Boolean(agent5Meta && item.thumbnailUrl) &&
+        (existing.thumbnail !== desiredThumb ||
+          /[—–]/.test(`${existing.title} ${existing.description} ${existing.long_description}`) ||
+          existing.thumbnail.includes("/media/thumbnail.") ||
+          existing.title !== String(agent5Meta.title).trim());
+
+      if (needsUpgrade && !dryRun) {
+        const updatePayload = {
+          title: String(agent5Meta.title).trim(),
+          description: String(agent5Meta.short_card_summary).trim(),
+          long_description: String(agent5Meta.detailed_description_html).trim(),
+          category: String(agent5Meta.category || existing.category).trim(),
+          tech: Array.isArray(agent5Meta.tech) ? agent5Meta.tech.slice(0, 8) : existing.tech,
+          thumbnail: desiredThumb,
+          screenshots: item.screenshotUrls?.length
+            ? item.screenshotUrls.map((u, idx) => `${u}||${String(agent5Meta.title).trim()} Screenshot ${idx + 1}`)
+            : existing.screenshots,
+          zip_url: item.zipUrl || existing.zip_url,
+          faqs: Array.isArray(agent5Meta.faqs) ? agent5Meta.faqs.slice(0, 10) : existing.faqs,
+        };
+        const { error: updErr } = await supabase
           .from("library_projects")
-          .update({
-            thumbnail: item.thumbnailUrl,
-            screenshots: item.screenshotUrls?.length ? item.screenshotUrls : existing.screenshots,
-            zip_url: item.zipUrl || existing.zip_url,
-          })
+          .update(updatePayload)
           .eq("id", existing.id);
-        results.push({ folder: item.folderName, slug, action: "UPDATED_MEDIA" });
+        if (updErr) {
+          results.push({ folder: item.folderName, slug, action: "UPDATE_ERROR", reason: updErr.message });
+        } else {
+          results.push({
+            folder: item.folderName,
+            slug,
+            title: updatePayload.title,
+            url: `${env.SITE_URL}/projects/${slug}`,
+            action: "UPDATED_CONTENT_AND_MEDIA",
+          });
+        }
       } else {
         results.push({ folder: item.folderName, slug, action: "ALREADY_PUBLISHED" });
       }
@@ -258,12 +297,13 @@ export async function runAgent2Coordinator({ allowMissingThumbnail = false, dryR
       price: 49, // ₹49 fixed price per founder directive
       category: metadata.category,
       thumbnail:
-        item.thumbnailUrl ||
-        "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80",
+        item.thumbnailUrl
+          ? `${item.thumbnailUrl}||${metadata.title.replace(/\|/g, "")} Thumbnail`
+          : "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=1200&q=80",
       screenshots: item.screenshotUrls?.length
-        ? item.screenshotUrls
+        ? item.screenshotUrls.map((u, idx) => `${u}||${metadata.title.replace(/\|/g, "")} Screenshot ${idx + 1}`)
         : item.thumbnailUrl
-        ? [item.thumbnailUrl]
+        ? [`${item.thumbnailUrl}||${metadata.title.replace(/\|/g, "")} Preview`]
         : [],
       youtube_id: "",
       tech: metadata.tech,
