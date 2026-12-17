@@ -976,12 +976,12 @@ python app.py # or npm run dev
         {/* Simple Top Navigation Header */}
         <header className="border-b border-border/80 bg-card/80 backdrop-blur sticky top-0 z-30">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-            <Link to="/" className="flex items-center gap-2">
+            <div className="flex items-center gap-2">
               <BrandLogo />
               <Badge variant="secondary" className="ml-2 font-medium text-xs bg-primary/10 text-primary border border-primary/20">
                 Contributor Hub
               </Badge>
-            </Link>
+            </div>
 
             <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-muted-foreground">
               <a href="#calculator" className="hover:text-foreground transition-colors">

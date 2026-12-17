@@ -11,6 +11,21 @@
         "src/routes/admin.tsx"
       ],
       "description": "Tracked by CEO from Agent 1 Security Audit: Move hardcoded DEFAULT_ADMIN_USER/DEFAULT_ADMIN_PASS fallback to environment-backed server verification (breaking change requires Founder approval before modifying login UX)."
+    },
+    {
+      "id": "DEV-002",
+      "title": "Fix React #418 SSR hydration mismatch on /contributor",
+      "priority": "high",
+      "status": "completed_awaiting_qa",
+      "autoApply": true,
+      "targetFiles": [
+        "src/routes/contributor.tsx"
+      ],
+      "touchedFiles": [
+        "src/routes/contributor.tsx"
+      ],
+      "description": "Removed invalid nested <Link to='/'> wrapper around <BrandLogo /> (which already renders an <a> element) in src/routes/contributor.tsx.",
+      "notes": "Replaced outer <Link> with <div> container so React SSR and client DOM match with zero nested anchor hydration mismatch."
     }
   ]
 }
