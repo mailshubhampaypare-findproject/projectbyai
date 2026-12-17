@@ -390,49 +390,58 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
 
       console.log(`[Agent 5 - Creative] Processing "${folderName}"...`);
 
-      const synopsis = readDocIfExists(folderPath, ["SYNOPSIS.md", "synopsis.md", "VIVA.md", "viva.md"]);
-      const readme = readDocIfExists(folderPath, ["README.md", "readme.md"]);
-      const research = readDocIfExists(folderPath, ["research-report.md"]);
-      const qa = readDocIfExists(folderPath, ["qa-report.md"]);
-      const existingMd = readDocIfExists(folderPath, ["product-listing.md"]);
+      try {
+        const synopsis = readDocIfExists(folderPath, ["SYNOPSIS.md", "synopsis.md", "VIVA.md", "viva.md"]);
+        const readme = readDocIfExists(folderPath, ["README.md", "readme.md"]);
+        const research = readDocIfExists(folderPath, ["research-report.md"]);
+        const qa = readDocIfExists(folderPath, ["qa-report.md"]);
+        const existingMd = readDocIfExists(folderPath, ["product-listing.md"]);
 
-      const combinedDocs = [
-        synopsis ? `=== SYNOPSIS / VIVA DOC ===\n${synopsis}` : "",
-        readme ? `=== README.md ===\n${readme}` : "",
-        existingMd ? `=== PRODUCT LISTING NOTES ===\n${existingMd}` : "",
-        research ? `=== RESEARCH REPORT ===\n${research.slice(0, 6000)}` : "",
-        qa ? `=== QA REPORT ===\n${qa.slice(0, 3000)}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n\n");
+        const combinedDocs = [
+          synopsis ? `=== SYNOPSIS / VIVA DOC ===\n${synopsis}` : "",
+          readme ? `=== README.md ===\n${readme}` : "",
+          existingMd ? `=== PRODUCT LISTING NOTES ===\n${existingMd}` : "",
+          research ? `=== RESEARCH REPORT ===\n${research.slice(0, 6000)}` : "",
+          qa ? `=== QA REPORT ===\n${qa.slice(0, 3000)}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n");
 
-      const listing =
-        !force && fs.existsSync(listingJsonPath)
-          ? readJsonSafe(listingJsonPath, null)
-          : await generateListingContent(folderName, combinedDocs);
+        const listing =
+          !force && fs.existsSync(listingJsonPath)
+            ? readJsonSafe(listingJsonPath, null)
+            : await generateListingContent(folderName, combinedDocs);
 
-      writeJson(listingJsonPath, listing);
+        writeJson(listingJsonPath, listing);
 
-      // Capture real screenshots by running app/
-      const appDir = path.join(folderPath, "app");
-      let screenshots = [];
-      if (fs.existsSync(appDir)) {
-        screenshots = await captureAppScreenshots(browser, appDir, folderPath, portCounter++);
+        // Capture real screenshots by running app/
+        const appDir = path.join(folderPath, "app");
+        let screenshots = [];
+        if (fs.existsSync(appDir)) {
+          screenshots = await captureAppScreenshots(browser, appDir, folderPath, portCounter++);
+        }
+
+        // Render studio 1280x720 thumbnail.png
+        await renderThumbnail(browser, folderPath, listing, screenshots[0] || null);
+        generatedCount++;
+
+        results.push({
+          folder: folderName,
+          slug: listing.slug,
+          title: listing.title,
+          screenshotsCaptured: screenshots.length,
+          hasThumbnail: fs.existsSync(thumbPath),
+          faqCount: (listing.faqs || []).length,
+          action: "GENERATED",
+        });
+      } catch (folderErr) {
+        console.warn(`[Agent 5 - Creative] Error on "${folderName}": ${folderErr.message}`);
+        results.push({
+          folder: folderName,
+          action: "ERROR",
+          reason: folderErr.message,
+        });
       }
-
-      // Render studio 1280x720 thumbnail.png
-      await renderThumbnail(browser, folderPath, listing, screenshots[0] || null);
-      generatedCount++;
-
-      results.push({
-        folder: folderName,
-        slug: listing.slug,
-        title: listing.title,
-        screenshotsCaptured: screenshots.length,
-        hasThumbnail: fs.existsSync(thumbPath),
-        faqCount: (listing.faqs || []).length,
-        action: "GENERATED",
-      });
     }
   } finally {
     await browser.close();

@@ -176,7 +176,7 @@ export async function askGemini(prompt, { expectJson = false, model = "gemini-2.
     throw new Error("GEMINI_API_KEY is not configured.");
   }
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${env.GEMINI_API_KEY}`;
+  const models = [model, "gemini-2.5-pro", "gemini-2.0-flash"].filter((v, i, a) => a.indexOf(v) === i);
   const body = {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     generationConfig: {
@@ -186,7 +186,9 @@ export async function askGemini(prompt, { expectJson = false, model = "gemini-2.
   };
 
   let lastErr = null;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    const activeModel = models[(attempt - 1) % models.length];
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${activeModel}:generateContent?key=${env.GEMINI_API_KEY}`;
     try {
       const res = await fetch(endpoint, {
         method: "POST",

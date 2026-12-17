@@ -1,53 +1,21 @@
 {
   "agent": "Agent 5 — Creative Content, Thumbnail & Screenshot Agent",
   "date": "2026-12-17",
-  "generatedAt": "17/12/2026, 6:53:49 pm IST",
+  "generatedAt": "17/12/2026, 7:08:13 pm IST",
   "summary": {
-    "scanned": 9,
+    "scanned": 1,
     "generatedNow": 1,
     "alreadyComplete": 0
   },
   "results": [
     {
-      "folder": "2026-12-09-smart-ats-job-tracker",
-      "slug": "smart-ats-job-tracker",
-      "title": "Smart ATS Resume Matcher & Job Application Tracker",
+      "folder": "2026-12-14-mediqueue-clinic-token-manager",
+      "slug": "mediqueue-clinic-token-manager",
+      "title": "MediQueue: Clinic Token, Prescription & Doctor Slot Manager",
       "screenshotsCaptured": 3,
       "hasThumbnail": true,
       "faqCount": 10,
       "action": "GENERATED"
-    },
-    {
-      "folder": "2026-12-10-smart-campus-energy-monitor",
-      "action": "DEFERRED_BY_LIMIT"
-    },
-    {
-      "folder": "2026-12-11-citeguard-local-citation-rag",
-      "action": "DEFERRED_BY_LIMIT"
-    },
-    {
-      "folder": "2026-12-12-finguard-expense-fraud-portal",
-      "action": "DEFERRED_BY_LIMIT"
-    },
-    {
-      "folder": "2026-12-13-structsafe-civil-beam-boq-ml",
-      "action": "DEFERRED_BY_LIMIT"
-    },
-    {
-      "folder": "2026-12-14-mediqueue-clinic-token-manager",
-      "action": "DEFERRED_BY_LIMIT"
-    },
-    {
-      "folder": "2026-12-15-geartwin-mechanical-maintenance",
-      "action": "DEFERRED_BY_LIMIT"
-    },
-    {
-      "folder": "2026-12-16-campusride-shuttle-seat-portal",
-      "action": "DEFERRED_BY_LIMIT"
-    },
-    {
-      "folder": "2026-12-17-signalguard-rf-triage-portal",
-      "action": "DEFERRED_BY_LIMIT"
     }
   ]
 }
