@@ -27,6 +27,7 @@ import {
 import { runAgent1QaTester } from "./agent-1-qa-tester.mjs";
 import { runAgent2Coordinator } from "./agent-2-coordinator.mjs";
 import { runAgent3Developer } from "./agent-3-developer.mjs";
+import { runAgent5Creative } from "./agent-5-creative.mjs";
 
 const CEO_PLAN_PATH = path.join(STATE_DIR, "ceo-plan.json");
 const DEV_TASKS_PATH = path.join(STATE_DIR, "dev-tasks.json");
@@ -75,7 +76,23 @@ export async function runAgent4Ceo({ dryRun = false, skipBuild = false, allowMis
   ceoPlan.lastRunTimestamp = getIstTimestamp();
   writeJson(CEO_PLAN_PATH, ceoPlan);
 
-  // 1. Coordinator Agent (Agent 2) — process new date-wise projects & thumbnails
+  // 1. Creative Agent (Agent 5) — read SYNOPSIS/README, write summary & details, launch app for screenshots & thumbnail
+  let creativeReport = { agent: "Agent 5 — Creative", summary: { scanned: 0, generatedNow: 0, alreadyComplete: 0 }, results: [] };
+  if (fs.existsSync(env.LOCAL_PROJECTS_DIR) && !dryRun) {
+    console.log("[CEO] Dispatching Agent 5 (Creative Content, Thumbnail & Screenshots)...");
+    try {
+      creativeReport = await runAgent5Creative();
+    } catch (err) {
+      creativeReport = {
+        agent: "Agent 5 — Creative",
+        error: err.message,
+        summary: { scanned: 0, generatedNow: 0, alreadyComplete: 0 },
+        results: [],
+      };
+    }
+  }
+
+  // 2. Coordinator Agent (Agent 2) — process ready date-wise projects & upload at ₹49
   console.log("[CEO] Dispatching Agent 2 (Coordinator)...");
   let coordinatorReport;
   try {
@@ -167,6 +184,7 @@ export async function runAgent4Ceo({ dryRun = false, skipBuild = false, allowMis
     `| Agent | Role | Status | Key Output |`,
     `|---|---|---|---|`,
     `| **Agent 1** | QA, Security & Code Tester | **${qaReport.overallStatus}** | Build: ${qaReport.buildResult?.ok ? "PASS" : "FAIL/SKIP"} • Security Alerts: ${(qaReport.securityFindings || []).length} • Live Routes: ${(qaReport.httpResults || []).filter((r) => r.ok).length}/${(qaReport.httpResults || []).length} OK |`,
+    `| **Agent 5** | Creative Thumbnail & Content | **${creativeReport.error ? "ERROR" : "ACTIVE"}** | Generated Now: ${creativeReport.summary?.generatedNow || 0} • Complete: ${creativeReport.summary?.alreadyComplete || 0} / ${creativeReport.summary?.scanned || 0} |`,
     `| **Agent 2** | Marketplace Coordinator | **${coordinatorReport.error ? "ERROR" : "ACTIVE"}** | Uploaded: ${coordinatorReport.summary?.uploadedNow || 0} • Waiting Thumbnail: ${coordinatorReport.summary?.waitingForThumbnail || 0} • Live: ${coordinatorReport.summary?.alreadyPublished || 0} |`,
     `| **Agent 3** | Full-Stack Developer | **${devReport.error ? "ERROR" : "ACTIVE"}** | Tasks Processed: ${devReport.tasksProcessed || 0} • Pending Queue: ${(devTaskState.tasks || []).filter((t) => t.status === "pending").length} |`,
     "",

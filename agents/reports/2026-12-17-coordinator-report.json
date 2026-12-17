@@ -1,20 +1,22 @@
 {
   "agent": "Agent 2 — Coordinator & Marketplace Uploader",
   "date": "2026-12-17",
-  "generatedAt": "17/12/2026, 6:41:02 pm IST",
+  "generatedAt": "17/12/2026, 6:54:32 pm IST",
   "summary": {
     "totalInboxFolders": 9,
     "uploadedNow": 0,
     "alreadyPublished": 0,
-    "waitingForThumbnail": 9,
+    "waitingForThumbnail": 8,
     "errors": 0
   },
   "results": [
     {
       "folder": "2026-12-09-smart-ats-job-tracker",
       "slug": "smart-ats-job-tracker",
-      "action": "WAITING_FOR_THUMBNAIL",
-      "reason": "Code ZIP + README + SYNOPSIS synced to cloud inbox; waiting for thumbnail/screenshots in folder."
+      "title": "Smart ATS Resume Matcher & Job Application Tracker",
+      "price": 49,
+      "faqCount": 10,
+      "action": "DRY_RUN_READY"
     },
     {
       "folder": "2026-12-10-smart-campus-energy-monitor",

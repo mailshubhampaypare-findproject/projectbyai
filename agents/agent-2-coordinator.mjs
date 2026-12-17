@@ -205,24 +205,50 @@ export async function runAgent2Coordinator({ allowMissingThumbnail = false, dryR
 
     console.log(`[Agent 2 - Coordinator] Preparing upload for "${item.folderName}" -> /projects/${slug} ...`);
 
-    // Load docs (README, SYNOPSIS, product-listing, research-report)
-    const [readmeTxt, synopsisTxt, listingTxt, researchTxt] = await Promise.all([
-      fetchText(item.docUrls?.readme),
-      fetchText(item.docUrls?.synopsis || item.docUrls?.viva),
-      fetchText(item.docUrls?.productListing),
-      fetchText(item.docUrls?.researchReport),
-    ]);
+    // Load Agent 5 creative product-listing.json if available, else generate from docs
+    let metadata = null;
+    if (item.docUrls?.productListingJson) {
+      try {
+        const rawJson = await fetchText(item.docUrls.productListingJson);
+        if (rawJson) {
+          const parsed = JSON.parse(rawJson);
+          if (parsed?.title && parsed?.short_card_summary && parsed?.detailed_description_html) {
+            metadata = {
+              slug: slugify(parsed.slug || slug) || slug,
+              title: String(parsed.title).trim(),
+              description: String(parsed.short_card_summary).trim(),
+              long_description: String(parsed.detailed_description_html).trim(),
+              category: String(parsed.category || "Web Development").trim(),
+              tech: Array.isArray(parsed.tech) ? parsed.tech.slice(0, 8) : [],
+              faqs: Array.isArray(parsed.faqs) ? parsed.faqs.slice(0, 10) : [],
+            };
+            console.log(`[Agent 2 - Coordinator] Using Agent 5 content & FAQs from product-listing.json for ${item.folderName}`);
+          }
+        }
+      } catch (err) {
+        console.warn(`[Agent 2 - Coordinator] Could not parse product-listing.json: ${err.message}`);
+      }
+    }
 
-    const combinedDocs = [
-      listingTxt ? `=== PRODUCT LISTING ===\n${listingTxt}` : "",
-      readmeTxt ? `=== README ===\n${readmeTxt}` : "",
-      synopsisTxt ? `=== SYNOPSIS & VIVA ===\n${synopsisTxt}` : "",
-      researchTxt ? `=== RESEARCH REPORT ===\n${researchTxt.slice(0, 5000)}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n\n");
+    if (!metadata) {
+      const [readmeTxt, synopsisTxt, listingTxt, researchTxt] = await Promise.all([
+        fetchText(item.docUrls?.readme),
+        fetchText(item.docUrls?.synopsis || item.docUrls?.viva),
+        fetchText(item.docUrls?.productListing),
+        fetchText(item.docUrls?.researchReport),
+      ]);
 
-    const metadata = await generateMarketplaceListing(item, combinedDocs);
+      const combinedDocs = [
+        listingTxt ? `=== PRODUCT LISTING ===\n${listingTxt}` : "",
+        readmeTxt ? `=== README ===\n${readmeTxt}` : "",
+        synopsisTxt ? `=== SYNOPSIS & VIVA ===\n${synopsisTxt}` : "",
+        researchTxt ? `=== RESEARCH REPORT ===\n${researchTxt.slice(0, 5000)}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      metadata = await generateMarketplaceListing(item, combinedDocs);
+    }
 
     const payload = {
       slug: metadata.slug,

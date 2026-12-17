@@ -20,4 +20,6 @@ This workspace runs a 4-agent team locally via Antigravity and 24/7 in the cloud
 3. **Agent 3 — Developer Agent** (`agents/agent-3-developer.mjs`, `.agents/skills/agent-3-developer/SKILL.md`)
    - Executes prioritized frontend/backend tasks assigned by Agent 4 in `agents/state/dev-tasks.json`, validates build (`npm run build`), rolls back on failure, and hands off to Agent 1 & CEO.
 4. **Agent 4 — CEO & Manager Agent** (`agents/agent-4-ceo.mjs`, `.agents/skills/agent-4-ceo/SKILL.md`)
-   - Orchestrates Agents 1–3 daily, assigns tasks, reviews QA/security & upload reports, tracks live Supabase KPIs, and generates Daily CEO Reports in `agents/reports/daily/`.
+   - Orchestrates Agents 5, 2, 3, and 1 daily, assigns tasks, reviews QA/security & upload reports, tracks live Supabase KPIs, and generates Daily CEO Reports in `agents/reports/daily/`.
+5. **Agent 5 — Creative Content, Thumbnail & Screenshot Agent** (`agents/agent-5-creative.mjs`, `.agents/skills/agent-5-creative/SKILL.md`)
+   - Reads `SYNOPSIS.md`, `README.md`, and docs in each project folder, generates short card summary + detailed HTML description + 10 FAQs (`product-listing.json`), launches the live app to capture UI screenshots (`screenshot-*.png`), renders a 1280×720 `thumbnail.png`, and hands off to Agent 2.

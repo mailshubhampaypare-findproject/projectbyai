@@ -138,13 +138,13 @@ import os, sys, zipfile
 src_dir = sys.argv[1]
 out_zip = sys.argv[2]
 exclude_dirs = {'.git', 'node_modules', '__pycache__', '.venv', 'venv', '.next', '.output', '.tanstack', 'dist', 'build', '.pytest_cache'}
-exclude_files = {'.DS_Store', 'Thumbs.db'}
+exclude_files = {'.DS_Store', 'Thumbs.db', 'product-listing.json', 'thumbnail.png'}
 
 with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
     for root, dirs, files in os.walk(src_dir):
         dirs[:] = [d for d in dirs if d not in exclude_dirs]
         for f in files:
-            if f in exclude_files or f.endswith('.zip') or f.endswith('.pyc'):
+            if f in exclude_files or f.endswith('.zip') or f.endswith('.pyc') or (f.startswith('screenshot-') and f.endswith('.png')):
                 continue
             full_path = os.path.join(root, f)
             rel_path = os.path.relpath(full_path, src_dir)

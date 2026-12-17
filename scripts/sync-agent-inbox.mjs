@@ -56,6 +56,8 @@ function collectProjectAssets(folderPath, folderName) {
       images.push({ name: entry.name, fileName: entry.name, path: fullPath });
     } else if (ext === ".zip") {
       existingZips.push({ name: entry.name, path: fullPath });
+    } else if (lower === "product-listing.json") {
+      docs.productListingJson = fullPath;
     } else if ([".md", ".txt", ".pdf", ".docx"].includes(ext)) {
       if (lower.includes("readme")) docs.readme = fullPath;
       else if (lower.includes("synopsis") || lower.includes("viva") || lower.includes("report")) {
