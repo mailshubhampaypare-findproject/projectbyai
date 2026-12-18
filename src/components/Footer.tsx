@@ -50,11 +50,11 @@ export default function Footer() {
           </div>
           <div className="pt-1">
             <a
-              href="mailto:contact@projectbyai.com"
+              href="mailto:project.findproject@gmail.com"
               className="inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-primary transition-colors font-medium"
             >
               <Mail className="h-3.5 w-3.5" />
-              <span>contact@projectbyai.com</span>
+              <span>project.findproject@gmail.com</span>
             </a>
           </div>
         </div>
