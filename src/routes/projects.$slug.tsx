@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PREBUILT_PROJECTS } from "@/lib/prebuilt-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
 import Footer from "@/components/Footer";
 import { HrReadmeSection } from "@/components/HrReadmeSection";
+import {
+  getStoredReferralAttribution,
+  computeDiscountedPrice,
+  INFLUENCER_DISCOUNT_PERCENT,
+} from "@/lib/referral";
 
 export const Route = createFileRoute("/projects/$slug")({
   head: ({ loaderData }) => {
@@ -72,7 +77,13 @@ function PublicProjectDetail() {
   const { project } = Route.useLoaderData() as { project: any };
   const [activeScreenshot, setActiveScreenshot] = useState<string | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const [activeRefCode, setActiveRefCode] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const stored = getStoredReferralAttribution();
+    if (stored?.code) setActiveRefCode(stored.code);
+  }, []);
 
   const handleBuyClick = async () => {
     const { data } = await supabase.auth.getSession();
@@ -276,7 +287,21 @@ function PublicProjectDetail() {
             <Card className="p-6 shadow-elegant space-y-5">
               <div>
                 <div className="text-xs text-muted-foreground uppercase font-bold tracking-wider">One-time purchase</div>
-                <div className="text-4xl font-extrabold text-slate-900 mt-1">₹{project.price}</div>
+                {activeRefCode ? (
+                  <>
+                    <div className="flex items-baseline gap-2.5 mt-1">
+                      <span className="text-4xl font-extrabold text-emerald-700">
+                        ₹{computeDiscountedPrice(Number(project.price), "percentage", INFLUENCER_DISCOUNT_PERCENT).finalPrice}
+                      </span>
+                      <span className="text-lg text-slate-400 line-through font-semibold">₹{project.price}</span>
+                    </div>
+                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      Partner code {activeRefCode} active • {INFLUENCER_DISCOUNT_PERCENT}% OFF applied at checkout
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-4xl font-extrabold text-slate-900 mt-1">₹{project.price}</div>
+                )}
               </div>
 
               <Button size="lg" className="w-full bg-gradient-primary shadow-elegant font-semibold" onClick={handleBuyClick}>

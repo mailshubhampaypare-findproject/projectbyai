@@ -19,6 +19,7 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as LinkedinExtensionRouteImport } from './routes/linkedin-extension'
 import { Route as LinkedinExtensionPrivacyRouteImport } from './routes/linkedin-extension-privacy'
 import { Route as LinkedinExtensionTermsRouteImport } from './routes/linkedin-extension-terms'
+import { Route as PartnerRouteImport } from './routes/partner'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RefundRouteImport } from './routes/refund'
 import { Route as TermsAndConditionRouteImport } from './routes/terms-and-condition'
@@ -86,6 +87,11 @@ const LinkedinExtensionPrivacyRoute =
 const LinkedinExtensionTermsRoute = LinkedinExtensionTermsRouteImport.update({
   id: '/linkedin-extension-terms',
   path: '/linkedin-extension-terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PartnerRoute = PartnerRouteImport.update({
+  id: '/partner',
+  path: '/partner',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -198,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/linkedin-extension': typeof LinkedinExtensionRoute
   '/linkedin-extension-privacy': typeof LinkedinExtensionPrivacyRoute
   '/linkedin-extension-terms': typeof LinkedinExtensionTermsRoute
+  '/partner': typeof PartnerRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms-and-condition': typeof TermsAndConditionRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/linkedin-extension': typeof LinkedinExtensionRoute
   '/linkedin-extension-privacy': typeof LinkedinExtensionPrivacyRoute
   '/linkedin-extension-terms': typeof LinkedinExtensionTermsRoute
+  '/partner': typeof PartnerRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms-and-condition': typeof TermsAndConditionRoute
@@ -256,6 +264,7 @@ export interface FileRoutesById {
   '/linkedin-extension': typeof LinkedinExtensionRoute
   '/linkedin-extension-privacy': typeof LinkedinExtensionPrivacyRoute
   '/linkedin-extension-terms': typeof LinkedinExtensionTermsRoute
+  '/partner': typeof PartnerRoute
   '/privacy': typeof PrivacyRoute
   '/refund': typeof RefundRoute
   '/terms-and-condition': typeof TermsAndConditionRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/linkedin-extension'
     | '/linkedin-extension-privacy'
     | '/linkedin-extension-terms'
+    | '/partner'
     | '/privacy'
     | '/refund'
     | '/terms-and-condition'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/linkedin-extension'
     | '/linkedin-extension-privacy'
     | '/linkedin-extension-terms'
+    | '/partner'
     | '/privacy'
     | '/refund'
     | '/terms-and-condition'
@@ -344,6 +355,7 @@ export interface FileRouteTypes {
     | '/linkedin-extension'
     | '/linkedin-extension-privacy'
     | '/linkedin-extension-terms'
+    | '/partner'
     | '/privacy'
     | '/refund'
     | '/terms-and-condition'
@@ -375,6 +387,7 @@ export interface RootRouteChildren {
   LinkedinExtensionRoute: typeof LinkedinExtensionRoute
   LinkedinExtensionPrivacyRoute: typeof LinkedinExtensionPrivacyRoute
   LinkedinExtensionTermsRoute: typeof LinkedinExtensionTermsRoute
+  PartnerRoute: typeof PartnerRoute
   PrivacyRoute: typeof PrivacyRoute
   RefundRoute: typeof RefundRoute
   TermsAndConditionRoute: typeof TermsAndConditionRoute
@@ -455,6 +468,13 @@ declare module '@tanstack/react-router' {
       path: '/linkedin-extension-terms'
       fullPath: '/linkedin-extension-terms'
       preLoaderRoute: typeof LinkedinExtensionTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/partner': {
+      id: '/partner'
+      path: '/partner'
+      fullPath: '/partner'
+      preLoaderRoute: typeof PartnerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -655,6 +675,7 @@ const rootRouteChildren: RootRouteChildren = {
   LinkedinExtensionRoute: LinkedinExtensionRoute,
   LinkedinExtensionPrivacyRoute: LinkedinExtensionPrivacyRoute,
   LinkedinExtensionTermsRoute: LinkedinExtensionTermsRoute,
+  PartnerRoute: PartnerRoute,
   PrivacyRoute: PrivacyRoute,
   RefundRoute: RefundRoute,
   TermsAndConditionRoute: TermsAndConditionRoute,

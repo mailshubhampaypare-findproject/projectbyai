@@ -12,7 +12,7 @@ import { toast } from "sonner";
 import Footer from "@/components/Footer";
 
 export const Route = createFileRoute("/projects/")({
-  head: () => ({ meta: [{ title: "Project Library — ScholarBuild" }] }),
+  head: () => ({ meta: [{ title: "Project Library — projectbyAI" }] }),
   component: PublicProjectsPage,
 });
 

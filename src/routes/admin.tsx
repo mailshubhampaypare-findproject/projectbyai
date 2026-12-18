@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { listRegisteredUsers, getSalesStatistics, listContactQueries, deleteContactQuery, listContributorsWithStats, recordContributorPayout } from "@/lib/projects.functions";
+import { AdminInfluencersPanel } from "@/components/AdminInfluencersPanel";
 import { MOCK_BLOG_POSTS } from "@/lib/blog-data";
 import { PREBUILT_PROJECTS } from "@/lib/prebuilt-data";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,8 @@ import {
   Building,
   Copy,
   ArrowUpRight,
-  CheckCheck
+  CheckCheck,
+  Share2
 } from "lucide-react";
 
 export const Route = createFileRoute("/admin")({
@@ -286,7 +288,7 @@ function AdminPortal() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   
-  const [activeTab, setActiveTab] = useState<"library" | "approvals" | "contributors" | "blogs" | "users" | "coupons" | "queries">("library");
+  const [activeTab, setActiveTab] = useState<"library" | "approvals" | "contributors" | "influencers" | "blogs" | "users" | "coupons" | "queries">("library");
 
   // Project Approvals state
   const [approvalsFilter, setApprovalsFilter] = useState<"all" | "pending" | "published" | "rejected">("pending");
@@ -1432,6 +1434,15 @@ function AdminPortal() {
                   ₹{Math.round(contributorsData.summary.pendingWeeklySettlement).toLocaleString("en-IN")}
                 </span>
               )}
+            </button>
+            <button
+              onClick={() => setActiveTab("influencers")}
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                activeTab === "influencers" ? "bg-primary text-primary-foreground shadow" : "text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
+              }`}
+            >
+              <Share2 className="h-4 w-4" />
+              <span>Influencers & Referrals</span>
             </button>
             <button
               onClick={() => setActiveTab("blogs")}
@@ -3155,6 +3166,8 @@ function AdminPortal() {
               </div>
             )}
           </div>
+        ) : activeTab === "influencers" ? (
+          <AdminInfluencersPanel />
         ) : activeTab === "blogs" ? (
           <div className="space-y-8 max-w-6xl mx-auto">
             {/* Blog Header */}

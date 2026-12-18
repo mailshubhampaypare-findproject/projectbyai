@@ -2,7 +2,12 @@ import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-ro
 import { useServerFn } from "@tanstack/react-start";
 import { useState, useEffect } from "react";
 import { PREBUILT_PROJECTS, type PrebuiltProject } from "@/lib/prebuilt-data";
-import { createRazorpayOrder } from "@/lib/projects.functions";
+import {
+  createRazorpayOrder,
+  resolveReferralCoupon,
+  completePrebuiltProjectPurchase,
+} from "@/lib/projects.functions";
+import { computeDiscountedPrice, getStoredReferralAttribution } from "@/lib/referral";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -54,6 +59,8 @@ function PrebuiltDetail() {
   const navigate = useNavigate();
   const [showPurchaseSuccess, setShowPurchaseSuccess] = useState(false);
   const callCreateOrder = useServerFn(createRazorpayOrder);
+  const callResolveCoupon = useServerFn(resolveReferralCoupon);
+  const callCompletePurchase = useServerFn(completePrebuiltProjectPurchase);
 
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState<any | null>(null);
@@ -69,6 +76,27 @@ function PrebuiltDetail() {
     };
   }, []);
 
+  // Auto-apply stored ?ref= referral coupon if user arrived from an influencer link
+  useEffect(() => {
+    const stored = getStoredReferralAttribution();
+    if (!stored?.code) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await callResolveCoupon({ data: { code: stored.code } });
+        if (!cancelled && res?.valid && res.coupon) {
+          setCouponCode(res.coupon.code);
+          setAppliedCoupon(res.coupon);
+        }
+      } catch {
+        // Ignore silent auto-apply failures
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const handleApplyCoupon = async () => {
     if (!couponCode.trim()) {
       toast.error("Please enter a coupon code");
@@ -76,23 +104,22 @@ function PrebuiltDetail() {
     }
     setValidatingCoupon(true);
     try {
-      const { data, error } = await supabase
-        .from("coupons")
-        .select("*")
-        .eq("code", couponCode.trim().toUpperCase())
-        .eq("active", true)
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!data) {
-        toast.error("Invalid, inactive, or expired coupon code");
+      const res = await callResolveCoupon({ data: { code: couponCode.trim().toUpperCase() } });
+      if (!res?.valid || !res.coupon) {
+        toast.error(res?.reason || "Invalid, inactive, or expired coupon code");
         setAppliedCoupon(null);
         return;
       }
 
-      setAppliedCoupon(data);
-      toast.success(`Promo code applied: ${data.discount_type === "percentage" ? `${data.discount_value}% off` : `₹${data.discount_value} off`}`);
+      setCouponCode(res.coupon.code);
+      setAppliedCoupon(res.coupon);
+      toast.success(
+        `Promo code applied: ${
+          res.coupon.discount_type === "percentage"
+            ? `${res.coupon.discount_value}% off`
+            : `₹${res.coupon.discount_value} off`
+        }`,
+      );
     } catch (err: any) {
       console.error(err);
       toast.error("Failed to check coupon code");
@@ -103,13 +130,7 @@ function PrebuiltDetail() {
 
   const getDiscountedPrice = (originalPrice: number) => {
     if (!appliedCoupon) return originalPrice;
-    if (appliedCoupon.discount_type === "percentage") {
-      const discount = originalPrice * (parseFloat(appliedCoupon.discount_value) / 100);
-      return Math.max(0, Math.round(originalPrice - discount));
-    } else {
-      const discount = parseFloat(appliedCoupon.discount_value);
-      return Math.max(0, Math.round(originalPrice - discount));
-    }
+    return computeDiscountedPrice(originalPrice, appliedCoupon.discount_type, appliedCoupon.discount_value).finalPrice;
   };
 
   const handleBuy = async () => {
@@ -140,7 +161,7 @@ function PrebuiltDetail() {
       key: import.meta.env.VITE_RAZORPAY_KEY_ID || "rzp_test_T9aKebvfGIfoPs",
       amount: Math.round(finalPrice * 100), // Convert INR to Paisa cents
       currency: "INR",
-      name: "ScholarBuild",
+      name: "projectbyAI",
       description: `Purchase ${project.title}`,
       image: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/6ce9b27c-0d24-44a6-9792-659971ff637e/id-preview-763aa04d--76a070a1-12d6-4684-a608-6b50d760aa47.lovable.app-1783062772600.png",
       order_id: orderId || undefined,
@@ -149,37 +170,25 @@ function PrebuiltDetail() {
         toast.success("Payment Successful! Transaction ID: " + response.razorpay_payment_id);
         (async () => {
           try {
-             const { error } = await supabase.from("projects").insert({
-              user_id: session.user.id,
-              title: project.title,
-              description: project.description,
-              source: "purchased",
-              code: project.zipUrl,
-              status: "completed",
+            const storedRef = getStoredReferralAttribution();
+            await callCompletePurchase({
+              data: {
+                projectSlug: project.slug,
+                razorpayPaymentId: response.razorpay_payment_id,
+                razorpayOrderId: response.razorpay_order_id || orderId || null,
+                razorpaySignature: response.razorpay_signature || null,
+                couponCode: appliedCoupon?.code || null,
+                referralCode: storedRef?.code || null,
+              },
             });
-            if (error) throw error;
 
-            // Add invoice transaction entry
-            await supabase
-              .from("billing_transactions")
-              .insert({
-                user_id: session.user.id,
-                invoice_no: `INV-${Date.now().toString().slice(-6)}`,
-                item_name: appliedCoupon
-                  ? `Library: ${project.title} (Coupon: ${appliedCoupon.code})`
-                  : `Library: ${project.title}`,
-                amount: finalPrice,
-                payment_id: response.razorpay_payment_id,
-                status: "Paid"
-              });
-
-             toast.success("Project added to your workspace!");
-             setShowPurchaseSuccess(true);
-           } catch (dbErr) {
-             console.error("Error adding project to workspace:", dbErr);
-             toast.error("Failed to add project to workspace.");
-           }
-         })();
+            toast.success("Project added to your workspace!");
+            setShowPurchaseSuccess(true);
+          } catch (dbErr) {
+            console.error("Error adding project to workspace:", dbErr);
+            toast.error("Failed to finalize purchase in your workspace.");
+          }
+        })();
       },
       prefill: {
         name: fullName,

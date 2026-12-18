@@ -4,6 +4,44 @@ import { generateText } from "ai";
 import { z } from "zod";
 import { google } from "@ai-sdk/google";
 import { createClient } from "@supabase/supabase-js";
+import {
+  INFLUENCER_DISCOUNT_PERCENT,
+  normalizeReferralCode,
+  computeDiscountedPrice,
+  computeInfluencerCommission,
+} from "@/lib/referral";
+
+function getServiceSupabaseClient() {
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = process.env.SUPABASE_URL;
+  if (!supabaseUrl || !serviceKey) {
+    throw new Error("Supabase environment configuration missing on server.");
+  }
+  return createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false },
+  });
+}
+
+function isMissingSchemaError(err: any): boolean {
+  const msg = String(err?.message || "").toLowerCase();
+  return msg.includes("schema cache") || msg.includes("does not exist") || err?.code === "42P01";
+}
+
+async function verifyRazorpayHmac(orderId: string, paymentId: string, signature: string, secret: string): Promise<boolean> {
+  const enc = new TextEncoder();
+  const key = await globalThis.crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sigBuf = await globalThis.crypto.subtle.sign("HMAC", key, enc.encode(`${orderId}|${paymentId}`));
+  const expectedHex = Array.from(new Uint8Array(sigBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return expectedHex === signature;
+}
 
 const IdInput = z.object({ id: z.string().uuid() });
 
@@ -783,6 +821,580 @@ export const recordContributorPayout = createServerFn({ method: "POST" })
         updated_at: new Date().toISOString(),
       })
       .eq("id", data.contributor_id);
+
+    return { success: true, payout };
+  });
+
+// =====================================================================
+// Influencer / Partner Referral Program Server Functions
+// =====================================================================
+
+const PayoutDetailsSchema = z.object({
+  upi_id: z.string().max(120).optional(),
+  upi_name: z.string().max(120).optional(),
+  bank_name: z.string().max(120).optional(),
+  bank_account: z.string().max(60).optional(),
+  bank_ifsc: z.string().max(30).optional(),
+  account_holder_name: z.string().max(120).optional(),
+});
+
+export const trackReferralClick = createServerFn({ method: "POST" })
+  .validator((d: unknown) =>
+    z.object({
+      referralCode: z.string().min(2).max(32),
+      landingPath: z.string().max(300).optional(),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const code = normalizeReferralCode(data.referralCode);
+    if (!code) return { tracked: false };
+
+    const serviceClient = getServiceSupabaseClient();
+    const { data: influencer, error } = await serviceClient
+      .from("influencer_profiles")
+      .select("id, status")
+      .eq("referral_code", code)
+      .maybeSingle();
+
+    if (error) {
+      if (isMissingSchemaError(error)) return { tracked: false };
+      throw new Error(error.message);
+    }
+    if (!influencer || influencer.status !== "active") {
+      return { tracked: false };
+    }
+
+    const { error: clickErr } = await serviceClient.from("referral_clicks").insert({
+      influencer_id: influencer.id,
+      referral_code: code,
+      landing_path: data.landingPath || "/",
+    });
+
+    if (clickErr && !isMissingSchemaError(clickErr)) {
+      console.warn("Failed to log referral click:", clickErr.message);
+    }
+    return { tracked: true };
+  });
+
+export const resolveReferralCoupon = createServerFn({ method: "GET" })
+  .validator((d: unknown) => z.object({ code: z.string().min(1).max(40) }).parse(d))
+  .handler(async ({ data }) => {
+    const code = normalizeReferralCode(data.code);
+    if (!code) return { valid: false, reason: "Invalid coupon code" };
+
+    const serviceClient = getServiceSupabaseClient();
+    const { data: coupon, error } = await serviceClient
+      .from("coupons")
+      .select("*")
+      .eq("code", code)
+      .eq("active", true)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    if (!coupon) {
+      return { valid: false, reason: "Invalid, inactive, or expired coupon code" };
+    }
+
+    if (coupon.influencer_id) {
+      const { data: inf, error: infErr } = await serviceClient
+        .from("influencer_profiles")
+        .select("id, name, referral_code, status")
+        .eq("id", coupon.influencer_id)
+        .maybeSingle();
+      if (!infErr && inf && inf.status !== "active") {
+        return { valid: false, reason: "This referral partner code is currently paused" };
+      }
+      return { valid: true, coupon, influencer: inf || null };
+    }
+
+    return { valid: true, coupon, influencer: null };
+  });
+
+export const registerInfluencerPartner = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z.object({
+      name: z.string().min(2).max(120),
+      phone: z.string().max(30).optional(),
+      social_handle: z.string().min(2).max(120),
+      platform: z.enum(["instagram", "youtube", "telegram", "linkedin", "other"]),
+      referral_code: z.string().min(4).max(16),
+      preferred_payout_method: z.enum(["upi", "bank"]),
+      payout_details: PayoutDetailsSchema,
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const code = normalizeReferralCode(data.referral_code);
+    if (code.length < 4 || code.length > 16) {
+      throw new Error("Referral code must be 4 to 16 letters or numbers.");
+    }
+
+    const serviceClient = getServiceSupabaseClient();
+    const { data: existingProfile, error: existingErr } = await serviceClient
+      .from("influencer_profiles")
+      .select("*")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+
+    if (existingErr) {
+      if (isMissingSchemaError(existingErr)) {
+        throw new Error("Database migration required: run supabase_schema_influencer_referrals.sql in Supabase SQL Editor first.");
+      }
+      throw new Error(existingErr.message);
+    }
+
+    if (existingProfile) {
+      return { profile: existingProfile, alreadyRegistered: true };
+    }
+
+    // Ensure code isn't already claimed by another influencer or admin promo coupon
+    const [{ data: codeTakenInf }, { data: codeTakenCoupon }] = await Promise.all([
+      serviceClient.from("influencer_profiles").select("id").eq("referral_code", code).maybeSingle(),
+      serviceClient.from("coupons").select("id").eq("code", code).maybeSingle(),
+    ]);
+    if (codeTakenInf || codeTakenCoupon) {
+      throw new Error(`The code "${code}" is already taken. Please choose another unique code.`);
+    }
+
+    const { data: authUserRes } = await serviceClient.auth.admin.getUserById(context.userId);
+    const verifiedEmail = authUserRes?.user?.email || "partner@projectbyai.com";
+
+    const { data: newProfile, error: insErr } = await serviceClient
+      .from("influencer_profiles")
+      .insert({
+        user_id: context.userId,
+        name: data.name.trim(),
+        email: verifiedEmail,
+        phone: data.phone?.trim() || null,
+        social_handle: data.social_handle.trim(),
+        platform: data.platform,
+        referral_code: code,
+        status: "active",
+        preferred_payout_method: data.preferred_payout_method,
+        payout_details: data.payout_details,
+      })
+      .select()
+      .single();
+
+    if (insErr) throw new Error(insErr.message);
+
+    // Create linked 10% student discount coupon automatically
+    const { error: couponErr } = await serviceClient.from("coupons").insert({
+      code,
+      discount_type: "percentage",
+      discount_value: INFLUENCER_DISCOUNT_PERCENT,
+      active: true,
+      influencer_id: newProfile.id,
+      is_influencer_coupon: true,
+    });
+
+    if (couponErr) {
+      // Roll back profile if coupon creation fails so state remains consistent
+      await serviceClient.from("influencer_profiles").delete().eq("id", newProfile.id);
+      throw new Error("Could not create partner coupon code: " + couponErr.message);
+    }
+
+    return { profile: newProfile, alreadyRegistered: false };
+  });
+
+export const getMyInfluencerDashboard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const serviceClient = getServiceSupabaseClient();
+
+    const { data: profile, error: profErr } = await serviceClient
+      .from("influencer_profiles")
+      .select("*")
+      .eq("user_id", context.userId)
+      .maybeSingle();
+
+    if (profErr) {
+      if (isMissingSchemaError(profErr)) {
+        return { schemaReady: false, profile: null };
+      }
+      throw new Error(profErr.message);
+    }
+
+    if (!profile) {
+      return { schemaReady: true, profile: null };
+    }
+
+    const [{ count: clicksCount }, { data: commissions }, { data: payouts }] = await Promise.all([
+      serviceClient
+        .from("referral_clicks")
+        .select("id", { count: "exact", head: true })
+        .eq("influencer_id", profile.id),
+      serviceClient
+        .from("referral_commissions")
+        .select("*")
+        .eq("influencer_id", profile.id)
+        .order("created_at", { ascending: false }),
+      serviceClient
+        .from("influencer_payouts")
+        .select("*")
+        .eq("influencer_id", profile.id)
+        .order("created_at", { ascending: false }),
+    ]);
+
+    const validCommissions = (commissions || []).filter((c: any) => c.status !== "reversed");
+    const totalEarned = validCommissions.reduce((acc: number, c: any) => acc + Number(c.commission_amount || 0), 0);
+    const grossSales = validCommissions.reduce((acc: number, c: any) => acc + Number(c.net_paid_amount || 0), 0);
+    const totalWithdrawn = (payouts || [])
+      .filter((p: any) => p.status === "completed")
+      .reduce((acc: number, p: any) => acc + Number(p.amount || 0), 0);
+    const unpaidBalance = Math.max(0, totalEarned - totalWithdrawn);
+
+    return {
+      schemaReady: true,
+      profile,
+      stats: {
+        clicks: clicksCount || 0,
+        conversions: validCommissions.length,
+        grossSales,
+        totalEarned,
+        totalWithdrawn,
+        unpaidBalance,
+      },
+      commissions: commissions || [],
+      payouts: payouts || [],
+    };
+  });
+
+export const updateInfluencerPayoutSettings = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z.object({
+      phone: z.string().max(30).optional(),
+      social_handle: z.string().min(2).max(120).optional(),
+      platform: z.enum(["instagram", "youtube", "telegram", "linkedin", "other"]).optional(),
+      preferred_payout_method: z.enum(["upi", "bank"]),
+      payout_details: PayoutDetailsSchema,
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const serviceClient = getServiceSupabaseClient();
+    const { data: updated, error } = await serviceClient
+      .from("influencer_profiles")
+      .update({
+        phone: data.phone?.trim() || null,
+        ...(data.social_handle ? { social_handle: data.social_handle.trim() } : {}),
+        ...(data.platform ? { platform: data.platform } : {}),
+        preferred_payout_method: data.preferred_payout_method,
+        payout_details: data.payout_details,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("user_id", context.userId)
+      .select()
+      .single();
+
+    if (error) throw new Error(error.message);
+    return { profile: updated };
+  });
+
+export const completePrebuiltProjectPurchase = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((d: unknown) =>
+    z.object({
+      projectSlug: z.string().min(1).max(200),
+      razorpayPaymentId: z.string().min(1).max(200),
+      razorpayOrderId: z.string().max(200).optional().nullable(),
+      razorpaySignature: z.string().max(300).optional().nullable(),
+      couponCode: z.string().max(40).optional().nullable(),
+      referralCode: z.string().max(40).optional().nullable(),
+    }).parse(d),
+  )
+  .handler(async ({ data, context }) => {
+    const serviceClient = getServiceSupabaseClient();
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+
+    if (keySecret && data.razorpayOrderId && data.razorpaySignature) {
+      const ok = await verifyRazorpayHmac(
+        data.razorpayOrderId,
+        data.razorpayPaymentId,
+        data.razorpaySignature,
+        keySecret,
+      );
+      if (!ok) {
+        throw new Error("Razorpay payment signature verification failed.");
+      }
+    }
+
+    const { data: project, error: projErr } = await serviceClient
+      .from("library_projects")
+      .select("*")
+      .eq("slug", data.projectSlug)
+      .single();
+
+    if (projErr || !project) {
+      throw new Error("Library project not found.");
+    }
+
+    const grossAmount = Math.max(0, Number(project.price) || 0);
+    const preferredCode = normalizeReferralCode(data.couponCode || data.referralCode || "");
+
+    let appliedCoupon: any = null;
+    let attributedInfluencer: any = null;
+
+    if (preferredCode) {
+      const { data: couponRow } = await serviceClient
+        .from("coupons")
+        .select("*")
+        .eq("code", preferredCode)
+        .eq("active", true)
+        .maybeSingle();
+
+      if (couponRow) {
+        appliedCoupon = couponRow;
+        if (couponRow.influencer_id) {
+          const { data: infRow } = await serviceClient
+            .from("influencer_profiles")
+            .select("*")
+            .eq("id", couponRow.influencer_id)
+            .eq("status", "active")
+            .maybeSingle();
+          attributedInfluencer = infRow || null;
+        }
+      } else {
+        // Fallback: check if referral code matches an active influencer directly
+        const { data: infRow, error: infErr } = await serviceClient
+          .from("influencer_profiles")
+          .select("*")
+          .eq("referral_code", preferredCode)
+          .eq("status", "active")
+          .maybeSingle();
+        if (!infErr && infRow) {
+          attributedInfluencer = infRow;
+        }
+      }
+    }
+
+    const { finalPrice: netPaidAmount, discountAmount } = appliedCoupon
+      ? computeDiscountedPrice(grossAmount, appliedCoupon.discount_type, appliedCoupon.discount_value)
+      : { finalPrice: grossAmount, discountAmount: 0 };
+
+    // Idempotent check against billing_transactions by payment_id
+    const { data: existingTx } = await serviceClient
+      .from("billing_transactions")
+      .select("id")
+      .eq("payment_id", data.razorpayPaymentId)
+      .maybeSingle();
+
+    if (!existingTx) {
+      const { error: userProjErr } = await serviceClient.from("projects").insert({
+        user_id: context.userId,
+        title: project.title,
+        description: project.description,
+        source: "purchased",
+        code: project.zip_url || "",
+        status: "completed",
+      });
+      if (userProjErr) throw new Error(userProjErr.message);
+
+      const { error: txErr } = await serviceClient.from("billing_transactions").insert({
+        user_id: context.userId,
+        invoice_no: `INV-${Date.now().toString().slice(-6)}`,
+        item_name: appliedCoupon
+          ? `Library: ${project.title} (Coupon: ${appliedCoupon.code})`
+          : attributedInfluencer
+            ? `Library: ${project.title} (Ref: ${attributedInfluencer.referral_code})`
+            : `Library: ${project.title}`,
+        amount: netPaidAmount,
+        payment_id: data.razorpayPaymentId,
+        status: "Paid",
+      });
+      if (txErr) throw new Error(txErr.message);
+    }
+
+    let referralCredited = false;
+    if (attributedInfluencer && netPaidAmount > 0) {
+      const { data: buyerRes } = await serviceClient.auth.admin.getUserById(context.userId);
+      const buyerEmail = (buyerRes?.user?.email || "").trim().toLowerCase();
+      const infEmail = (attributedInfluencer.email || "").trim().toLowerCase();
+      const isSelfReferral =
+        attributedInfluencer.user_id === context.userId || (buyerEmail && infEmail && buyerEmail === infEmail);
+
+      if (!isSelfReferral) {
+        const isContributorProject = Boolean((project as any).contributor_id);
+        const { rate, commissionAmount } = computeInfluencerCommission(netPaidAmount, isContributorProject);
+
+        const { error: commErr } = await serviceClient.from("referral_commissions").insert({
+          influencer_id: attributedInfluencer.id,
+          order_user_id: context.userId,
+          project_id: project.id,
+          project_slug: project.slug,
+          project_title: project.title,
+          razorpay_payment_id: data.razorpayPaymentId,
+          coupon_code: appliedCoupon?.code || attributedInfluencer.referral_code,
+          gross_amount: grossAmount,
+          discount_amount: discountAmount,
+          net_paid_amount: netPaidAmount,
+          commission_rate: rate,
+          commission_amount: commissionAmount,
+          is_contributor_project: isContributorProject,
+          status: "credited",
+        });
+
+        if (!commErr) {
+          referralCredited = true;
+        } else if (!isMissingSchemaError(commErr) && !String(commErr.message || "").includes("duplicate")) {
+          console.warn("Failed to insert referral commission:", commErr.message);
+        }
+      }
+    }
+
+    return {
+      success: true,
+      netPaidAmount,
+      discountAmount,
+      referralCredited,
+    };
+  });
+
+export const listInfluencersWithStats = createServerFn({ method: "GET" })
+  .handler(async () => {
+    const serviceClient = getServiceSupabaseClient();
+
+    const { data: profiles, error: profErr } = await serviceClient
+      .from("influencer_profiles")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (profErr) {
+      if (isMissingSchemaError(profErr)) {
+        return {
+          schemaReady: false,
+          influencers: [],
+          summary: {
+            totalInfluencers: 0,
+            totalClicks: 0,
+            totalConversions: 0,
+            totalEarnings: 0,
+            totalDisbursed: 0,
+            pendingWeeklySettlement: 0,
+          },
+        };
+      }
+      throw new Error(profErr.message);
+    }
+
+    const [{ data: clicks }, { data: commissions }, { data: payouts }] = await Promise.all([
+      serviceClient.from("referral_clicks").select("influencer_id"),
+      serviceClient.from("referral_commissions").select("*").order("created_at", { ascending: false }),
+      serviceClient.from("influencer_payouts").select("*").order("created_at", { ascending: false }),
+    ]);
+
+    const clickCountMap = new Map<string, number>();
+    for (const c of clicks || []) {
+      clickCountMap.set(c.influencer_id, (clickCountMap.get(c.influencer_id) || 0) + 1);
+    }
+
+    const influencersList = (profiles || []).map((ip: any) => {
+      const myCommissions = (commissions || []).filter((c: any) => c.influencer_id === ip.id);
+      const validCommissions = myCommissions.filter((c: any) => c.status !== "reversed");
+      const myPayouts = (payouts || []).filter((p: any) => p.influencer_id === ip.id);
+      const totalEarned = validCommissions.reduce((acc: number, c: any) => acc + Number(c.commission_amount || 0), 0);
+      const grossSales = validCommissions.reduce((acc: number, c: any) => acc + Number(c.net_paid_amount || 0), 0);
+      const totalWithdrawn = myPayouts
+        .filter((p: any) => p.status === "completed")
+        .reduce((acc: number, p: any) => acc + Number(p.amount || 0), 0);
+
+      return {
+        ...ip,
+        clicks: clickCountMap.get(ip.id) || 0,
+        conversions: validCommissions.length,
+        gross_sales: grossSales,
+        lifetime_earnings: totalEarned,
+        total_withdrawn: totalWithdrawn,
+        unpaid_balance: Math.max(0, totalEarned - totalWithdrawn),
+        commissions: myCommissions,
+        payouts: myPayouts,
+      };
+    });
+
+    return {
+      schemaReady: true,
+      influencers: influencersList,
+      summary: {
+        totalInfluencers: influencersList.length,
+        totalClicks: influencersList.reduce((acc, i) => acc + i.clicks, 0),
+        totalConversions: influencersList.reduce((acc, i) => acc + i.conversions, 0),
+        totalEarnings: influencersList.reduce((acc, i) => acc + i.lifetime_earnings, 0),
+        totalDisbursed: influencersList.reduce((acc, i) => acc + i.total_withdrawn, 0),
+        pendingWeeklySettlement: influencersList.reduce((acc, i) => acc + i.unpaid_balance, 0),
+      },
+    };
+  });
+
+export const toggleInfluencerStatus = createServerFn({ method: "POST" })
+  .validator((d: unknown) =>
+    z.object({
+      influencerId: z.string().uuid(),
+      status: z.enum(["active", "suspended"]),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const serviceClient = getServiceSupabaseClient();
+    const { data: updated, error } = await serviceClient
+      .from("influencer_profiles")
+      .update({ status: data.status, updated_at: new Date().toISOString() })
+      .eq("id", data.influencerId)
+      .select()
+      .single();
+
+    if (error) throw new Error(error.message);
+
+    // Sync linked coupon active state
+    await serviceClient
+      .from("coupons")
+      .update({ active: data.status === "active" })
+      .eq("influencer_id", data.influencerId);
+
+    return { profile: updated };
+  });
+
+export const recordInfluencerPayout = createServerFn({ method: "POST" })
+  .validator((d: unknown) =>
+    z.object({
+      influencer_id: z.string().uuid(),
+      amount: z.number().positive(),
+      payout_method: z.enum(["upi", "bank"]),
+      payout_details: z.record(z.any()),
+      utr_reference: z.string().min(1),
+      notes: z.string().optional(),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const serviceClient = getServiceSupabaseClient();
+    const { data: payout, error: pError } = await serviceClient
+      .from("influencer_payouts")
+      .insert({
+        influencer_id: data.influencer_id,
+        amount: data.amount,
+        payout_method: data.payout_method,
+        payout_details: data.payout_details,
+        utr_reference: data.utr_reference.trim(),
+        notes: data.notes?.trim() || "Weekly partner referral payout",
+        status: "completed",
+        processed_at: new Date().toISOString(),
+      })
+      .select()
+      .single();
+
+    if (pError) throw new Error("Failed to record partner payout: " + pError.message);
+
+    const { data: existingProfile } = await serviceClient
+      .from("influencer_profiles")
+      .select("total_withdrawn")
+      .eq("id", data.influencer_id)
+      .maybeSingle();
+
+    await serviceClient
+      .from("influencer_profiles")
+      .update({
+        total_withdrawn: (Number(existingProfile?.total_withdrawn) || 0) + data.amount,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.influencer_id);
 
     return { success: true, payout };
   });
