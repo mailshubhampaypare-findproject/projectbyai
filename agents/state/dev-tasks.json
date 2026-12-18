@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T14:30:37.448Z",
+  "updatedAt": "2026-12-18T09:59:05.137Z",
   "tasks": [
     {
       "id": "DEV-001",
@@ -32,7 +32,7 @@
       "id": "SEO-AUTO-1",
       "title": "robots.txt does not disallow private /dashboard authenticated routes",
       "priority": "medium",
-      "status": "completed_awaiting_qa",
+      "status": "qa_failed",
       "autoApply": true,
       "assignedBy": "CEO (from Agent 6 SEO)",
       "targetFiles": [
@@ -43,7 +43,8 @@
       "touchedFiles": [
         "public/robots.txt"
       ],
-      "notes": "Updated public/robots.txt to explicitly disallow search crawlers from accessing private /dashboard and /admin authenticated routes."
+      "notes": "Updated public/robots.txt to explicitly disallow search crawlers from accessing private /dashboard and /admin authenticated routes.",
+      "qaVerifiedAt": "2026-12-18T09:59:31.355Z"
     },
     {
       "id": "SEO-AUTO-2",
@@ -62,6 +63,33 @@
       ],
       "notes": "Created public/llms.txt to provide AI agents, LLMs, and search engines with a structured summary of ProjectbyAI, platform categories, and citation-ready entity facts for GEO and AEO discoverability.",
       "qaVerifiedAt": "2026-12-17T14:31:42.414Z"
+    },
+    {
+      "id": "SEO-AUTO-1",
+      "title": "Homepage missing Organization & WebSite JSON-LD structured data",
+      "priority": "high",
+      "status": "blocked",
+      "autoApply": true,
+      "assignedBy": "CEO (from Agent 6 SEO)",
+      "targetFiles": [
+        "src/routes/index.tsx"
+      ],
+      "description": "Detected automatically during live technical/on-page SEO audit on https://www.projectbyai.com/.\nImplementation: Add valid Organization + WebSite (SearchAction) JSON-LD schema and FAQPage schema aligned with the visible FAQ accordion on the homepage.",
+      "notes": "GEMINI_API_KEY missing for autonomous code generation."
+    },
+    {
+      "id": "SEO-AUTO-2",
+      "title": "1 image(s) missing descriptive alt text",
+      "priority": "medium",
+      "status": "blocked",
+      "autoApply": true,
+      "assignedBy": "CEO (from Agent 6 SEO)",
+      "targetFiles": [
+        "src/routes/index.tsx",
+        "src/routes/projects.index.tsx"
+      ],
+      "description": "Detected automatically during live technical/on-page SEO audit on https://www.projectbyai.com/blog/Top-10.\nImplementation: Add meaningful descriptive alt attributes on every <img> tag.",
+      "notes": "GEMINI_API_KEY missing for autonomous code generation."
     }
   ]
 }
