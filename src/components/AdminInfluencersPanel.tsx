@@ -24,7 +24,7 @@ import {
   Ticket,
 } from "lucide-react";
 
-export function AdminInfluencersPanel() {
+export function AdminInfluencersPanel({ adminToken }: { adminToken: string }) {
   const fetchInfluencers = useServerFn(listInfluencersWithStats);
   const callToggleStatus = useServerFn(toggleInfluencerStatus);
   const callRecordPayout = useServerFn(recordInfluencerPayout);
@@ -51,9 +51,10 @@ export function AdminInfluencersPanel() {
   const [processingPayout, setProcessingPayout] = useState(false);
 
   const loadData = async () => {
+    if (!adminToken) return;
     setLoading(true);
     try {
-      const res = await fetchInfluencers();
+      const res = await fetchInfluencers({ data: { adminToken } });
       setSchemaReady(res?.schemaReady !== false);
       setInfluencers(res?.influencers || []);
       if (res?.summary) setSummary(res.summary);
@@ -66,12 +67,12 @@ export function AdminInfluencersPanel() {
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [adminToken]);
 
   const handleToggleStatus = async (inf: any) => {
     const nextStatus = inf.status === "active" ? "suspended" : "active";
     try {
-      await callToggleStatus({ data: { influencerId: inf.id, status: nextStatus } });
+      await callToggleStatus({ data: { adminToken, influencerId: inf.id, status: nextStatus } });
       toast.success(`${inf.name} (${inf.referral_code}) marked ${nextStatus}.`);
       await loadData();
     } catch (err: any) {
@@ -101,6 +102,7 @@ export function AdminInfluencersPanel() {
       const method = payoutTarget.preferred_payout_method === "bank" ? "bank" : "upi";
       await callRecordPayout({
         data: {
+          adminToken,
           influencer_id: payoutTarget.id,
           amount: Number(payoutAmount),
           payout_method: method,

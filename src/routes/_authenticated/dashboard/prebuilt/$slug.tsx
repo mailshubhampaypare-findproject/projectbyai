@@ -15,6 +15,7 @@ import { ArrowLeft, Check, ShoppingCart, Download, X, CheckCircle2 } from "lucid
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { SafeHtml } from "@/components/SafeHtml";
 
 export const Route = createFileRoute("/_authenticated/dashboard/prebuilt/$slug")({
   head: ({ params }) => {
@@ -232,7 +233,7 @@ function PrebuiltDetail() {
                 ))}
               </div>
               <h1 className="text-3xl font-bold">{project.title}</h1>
-              <div className="project-html-content mt-6" dangerouslySetInnerHTML={{ __html: project.longDescription || "" }} />
+              <SafeHtml html={project.longDescription || ""} className="project-html-content mt-6" />
             </div>
 
             <section>

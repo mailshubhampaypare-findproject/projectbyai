@@ -15,13 +15,11 @@ CREATE TABLE public.library_projects (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.library_projects TO anon, authenticated;
+GRANT SELECT ON public.library_projects TO anon, authenticated;
 GRANT ALL ON public.library_projects TO service_role;
 ALTER TABLE public.library_projects ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "anyone can select library_projects" ON public.library_projects FOR SELECT USING (true);
-CREATE POLICY "anyone can insert library_projects" ON public.library_projects FOR INSERT WITH CHECK (true);
-CREATE POLICY "anyone can update library_projects" ON public.library_projects FOR UPDATE USING (true);
-CREATE POLICY "anyone can delete library_projects" ON public.library_projects FOR DELETE USING (true);
+CREATE POLICY "service_role manages library_projects" ON public.library_projects FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- blog_posts
 CREATE TABLE public.blog_posts (
@@ -34,13 +32,11 @@ CREATE TABLE public.blog_posts (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.blog_posts TO anon, authenticated;
+GRANT SELECT ON public.blog_posts TO anon, authenticated;
 GRANT ALL ON public.blog_posts TO service_role;
 ALTER TABLE public.blog_posts ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "anyone can select blog_posts" ON public.blog_posts FOR SELECT USING (true);
-CREATE POLICY "anyone can insert blog_posts" ON public.blog_posts FOR INSERT WITH CHECK (true);
-CREATE POLICY "anyone can update blog_posts" ON public.blog_posts FOR UPDATE USING (true);
-CREATE POLICY "anyone can delete blog_posts" ON public.blog_posts FOR DELETE USING (true);
+CREATE POLICY "service_role manages blog_posts" ON public.blog_posts FOR ALL TO service_role USING (true) WITH CHECK (true);
 
 -- triggers for updating timestamps
 CREATE TRIGGER library_projects_touch BEFORE UPDATE ON public.library_projects

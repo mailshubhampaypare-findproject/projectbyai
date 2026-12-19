@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingBag, Search } from "lucide-react";
+import { SafeHtml } from "@/components/SafeHtml";
 
 export const Route = createFileRoute("/_authenticated/dashboard/prebuilt/")({
   head: () => ({ meta: [{ title: "Project Library — ScholarBuild" }] }),
@@ -91,7 +92,10 @@ function PrebuiltGrid() {
                     <span className="font-bold text-primary">₹{p.price}</span>
                   </div>
                   <h3 className="font-semibold text-base leading-snug line-clamp-2">{p.title}</h3>
-                  <div className="text-sm text-muted-foreground line-clamp-2 flex-1 prose dark:prose-invert max-w-none text-xs" dangerouslySetInnerHTML={{ __html: p.description || "" }} />
+                  <SafeHtml
+                    html={p.description || ""}
+                    className="text-sm text-muted-foreground line-clamp-2 flex-1 prose dark:prose-invert max-w-none text-xs"
+                  />
                 </div>
               </Card>
             </Link>

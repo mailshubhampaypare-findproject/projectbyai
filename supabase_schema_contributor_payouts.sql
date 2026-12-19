@@ -23,24 +23,25 @@ ALTER TABLE public.contributor_profiles
   ADD COLUMN IF NOT EXISTS total_withdrawn NUMERIC DEFAULT 0;
 
 -- 3. Grants & Security
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.contributor_payouts TO anon, authenticated;
+GRANT SELECT ON public.contributor_payouts TO authenticated;
 GRANT ALL ON public.contributor_payouts TO service_role;
 ALTER TABLE public.contributor_payouts ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Anyone can select contributor_payouts" ON public.contributor_payouts;
-CREATE POLICY "Anyone can select contributor_payouts"
-  ON public.contributor_payouts FOR SELECT
-  USING (true);
-
 DROP POLICY IF EXISTS "Authenticated can insert contributor_payouts" ON public.contributor_payouts;
-CREATE POLICY "Authenticated can insert contributor_payouts"
-  ON public.contributor_payouts FOR INSERT
-  WITH CHECK (true);
-
 DROP POLICY IF EXISTS "Authenticated can update contributor_payouts" ON public.contributor_payouts;
-CREATE POLICY "Authenticated can update contributor_payouts"
-  ON public.contributor_payouts FOR UPDATE
-  USING (true);
+DROP POLICY IF EXISTS "Contributors select own payouts" ON public.contributor_payouts;
+CREATE POLICY "Contributors select own payouts"
+  ON public.contributor_payouts FOR SELECT
+  TO authenticated
+  USING (auth.uid() = contributor_id);
+
+DROP POLICY IF EXISTS "Service role manages contributor_payouts" ON public.contributor_payouts;
+CREATE POLICY "Service role manages contributor_payouts"
+  ON public.contributor_payouts FOR ALL
+  TO service_role
+  USING (true)
+  WITH CHECK (true);
 
 CREATE INDEX IF NOT EXISTS idx_contributor_payouts_contributor_id 
   ON public.contributor_payouts (contributor_id);

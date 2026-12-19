@@ -5,6 +5,7 @@ import { ArrowLeft, Calendar, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Footer from "@/components/Footer";
 import { BrandLogo } from "@/components/BrandLogo";
+import { SafeHtml } from "@/components/SafeHtml";
 
 export const Route = createFileRoute("/blog/$slug")({
   head: ({ params }) => {
@@ -87,22 +88,31 @@ function BlogDetail() {
           />
         </div>
 
-        <article 
-          className="prose prose-slate dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 leading-relaxed text-sm md:text-base blog-html-content"
+        <div
           style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif' }}
-          dangerouslySetInnerHTML={{ 
-            __html: post.content.startsWith("<") || post.content.includes("</") || post.content.includes("<p>") 
-              ? post.content 
-              : post.content.split("\n\n").map((para: string) => {
-                  if (!para.trim()) return "";
-                  if (para.startsWith("- ") || para.startsWith("* ")) {
-                    const items = para.split("\n").map(i => `<li>${i.replace(/^(-\s*|\*\s*)/, "")}</li>`).join("");
-                    return `<ul class="list-disc pl-5 my-4">${items}</ul>`;
-                  }
-                  return `<p class="my-4">${para.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}</p>`;
-                }).join("")
-          }}
-        />
+        >
+          <SafeHtml
+            html={
+              post.content.startsWith("<") || post.content.includes("</") || post.content.includes("<p>")
+                ? post.content
+                : post.content
+                    .split("\n\n")
+                    .map((para: string) => {
+                      if (!para.trim()) return "";
+                      if (para.startsWith("- ") || para.startsWith("* ")) {
+                        const items = para
+                          .split("\n")
+                          .map((i) => `<li>${i.replace(/^(-\s*|\*\s*)/, "")}</li>`)
+                          .join("");
+                        return `<ul class="list-disc pl-5 my-4">${items}</ul>`;
+                      }
+                      return `<p class="my-4">${para.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")}</p>`;
+                    })
+                    .join("")
+            }
+            className="prose prose-slate dark:prose-invert max-w-none text-slate-700 dark:text-slate-300 leading-relaxed text-sm md:text-base blog-html-content"
+          />
+        </div>
       </main>
 
       <Footer />

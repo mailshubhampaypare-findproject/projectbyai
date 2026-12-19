@@ -10,6 +10,131 @@ import {
   computeDiscountedPrice,
   computeInfluencerCommission,
 } from "@/lib/referral";
+import { sanitizeHtml } from "@/lib/sanitize-html";
+
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const AdminTokenSchema = z.object({ adminToken: z.string().min(10) });
+
+function getAdminSigningSecret(): string {
+  const secret = process.env.ADMIN_SESSION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) {
+    throw new Error("Server signing secret is not configured.");
+  }
+  return secret;
+}
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  const maxLen = Math.max(ab.length, bb.length);
+  let diff = ab.length ^ bb.length;
+  for (let i = 0; i < maxLen; i++) {
+    diff |= (ab[i] ?? 0) ^ (bb[i] ?? 0);
+  }
+  return diff === 0;
+}
+
+async function hmacSha256Hex(secret: string, payload: string): Promise<string> {
+  const enc = new TextEncoder();
+  const key = await globalThis.crypto.subtle.importKey(
+    "raw",
+    enc.encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sigBuf = await globalThis.crypto.subtle.sign("HMAC", key, enc.encode(payload));
+  return Array.from(new Uint8Array(sigBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function signAdminToken(email: string): Promise<{ adminToken: string; expiresAt: number }> {
+  const expiresAt = Date.now() + ADMIN_SESSION_TTL_MS;
+  const payload = `${email.toLowerCase()}|${expiresAt}`;
+  const sig = await hmacSha256Hex(getAdminSigningSecret(), payload);
+  const encodedPayload = Buffer.from(payload, "utf8").toString("base64url");
+  return { adminToken: `${encodedPayload}.${sig}`, expiresAt };
+}
+
+async function requireValidAdminToken(token: string): Promise<{ email: string; expiresAt: number }> {
+  if (!token || !token.includes(".")) {
+    throw new Error("Unauthorized: missing admin session.");
+  }
+  const [encodedPayload, sig] = token.split(".");
+  if (!encodedPayload || !sig) {
+    throw new Error("Unauthorized: malformed admin session.");
+  }
+  const payload = Buffer.from(encodedPayload, "base64url").toString("utf8");
+  const expectedSig = await hmacSha256Hex(getAdminSigningSecret(), payload);
+  if (!constantTimeEqual(sig, expectedSig)) {
+    throw new Error("Unauthorized: invalid admin session signature.");
+  }
+  const [email, expStr] = payload.split("|");
+  const expiresAt = Number(expStr);
+  if (!email || !Number.isFinite(expiresAt) || Date.now() > expiresAt) {
+    throw new Error("Unauthorized: admin session expired. Please sign in again.");
+  }
+  return { email, expiresAt };
+}
+
+export const adminLogin = createServerFn({ method: "POST" })
+  .validator((d: unknown) =>
+    z.object({
+      email: z.string().email().max(200),
+      password: z.string().min(1).max(200),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    const inputEmail = data.email.trim().toLowerCase();
+    const envEmail = (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
+    const envPass = process.env.ADMIN_PASSWORD || "";
+
+    // 1. Environment-backed admin credentials check
+    if (envEmail && envPass && constantTimeEqual(inputEmail, envEmail) && constantTimeEqual(data.password, envPass)) {
+      const { adminToken, expiresAt } = await signAdminToken(inputEmail);
+      return { success: true, adminToken, expiresAt, email: inputEmail };
+    }
+
+    // 2. Fallback: Supabase Auth user whose email is in ADMIN_ALLOWED_EMAILS or app_metadata.role === 'admin'
+    const supabaseUrl = process.env.SUPABASE_URL;
+    const anonKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    if (supabaseUrl && anonKey) {
+      const authClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false } });
+      const { data: signInData, error: signInErr } = await authClient.auth.signInWithPassword({
+        email: inputEmail,
+        password: data.password,
+      });
+      if (!signInErr && signInData?.user) {
+        const allowed = (process.env.ADMIN_ALLOWED_EMAILS || "")
+          .split(",")
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean);
+        const isRoleAdmin = signInData.user.app_metadata?.role === "admin";
+        if (isRoleAdmin || (allowed.length > 0 && allowed.includes(inputEmail))) {
+          const { adminToken, expiresAt } = await signAdminToken(inputEmail);
+          return { success: true, adminToken, expiresAt, email: inputEmail };
+        }
+      }
+    }
+
+    if (!envEmail || !envPass) {
+      throw new Error("Admin credentials are not configured on the server (set ADMIN_EMAIL and ADMIN_PASSWORD).");
+    }
+    throw new Error("Invalid admin email or password.");
+  });
+
+export const verifyAdminSession = createServerFn({ method: "POST" })
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    try {
+      const session = await requireValidAdminToken(data.adminToken);
+      return { valid: true, email: session.email, expiresAt: session.expiresAt };
+    } catch {
+      return { valid: false };
+    }
+  });
 
 function getServiceSupabaseClient() {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -409,24 +534,12 @@ export const deleteProject = createServerFn({ method: "POST" })
   });
 
 export const listRegisteredUsers = createServerFn({ method: "GET" })
-  .handler(async () => {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseUrl = process.env.SUPABASE_URL;
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
 
-    if (!supabaseUrl) {
-      throw new Error("SUPABASE_URL is missing in environment variables.");
-    }
-    if (!serviceKey) {
-      throw new Error("SUPABASE_SERVICE_ROLE_KEY is missing in environment variables. Please add it to your .env file.");
-    }
-
-    const serviceClient = createClient(supabaseUrl, serviceKey, {
-      auth: {
-        persistSession: false,
-      },
-    });
-
-    const { data, error } = await serviceClient
+    const { data: users, error } = await serviceClient
       .from("profiles")
       .select("id, email, full_name, plan, tokens, created_at")
       .order("created_at", { ascending: false });
@@ -435,7 +548,7 @@ export const listRegisteredUsers = createServerFn({ method: "GET" })
       throw new Error("Supabase query failed: " + error.message);
     }
 
-    return data || [];
+    return users || [];
   });
 
 export const createRazorpayOrder = createServerFn({ method: "POST" })
@@ -479,24 +592,12 @@ export const createRazorpayOrder = createServerFn({ method: "POST" })
   });
 
 export const getSalesStatistics = createServerFn({ method: "GET" })
-  .handler(async () => {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseUrl = process.env.SUPABASE_URL;
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
 
-    if (!supabaseUrl) {
-      throw new Error("SUPABASE_URL is missing in environment variables.");
-    }
-    if (!serviceKey) {
-      throw new Error("SUPABASE_SERVICE_ROLE_KEY is missing in environment variables.");
-    }
-
-    const serviceClient = createClient(supabaseUrl, serviceKey, {
-      auth: {
-        persistSession: false,
-      },
-    });
-
-    const { data, error } = await serviceClient
+    const { data: rows, error } = await serviceClient
       .from("billing_transactions")
       .select("id, item_name, amount, created_at, status")
       .like("item_name", "Library:%")
@@ -507,7 +608,7 @@ export const getSalesStatistics = createServerFn({ method: "GET" })
       throw new Error("Supabase query failed: " + error.message);
     }
 
-    return data || [];
+    return rows || [];
   });
 
 export const submitContactQuery = createServerFn({ method: "POST" })
@@ -546,19 +647,12 @@ export const submitContactQuery = createServerFn({ method: "POST" })
   });
 
 export const listContactQueries = createServerFn({ method: "GET" })
-  .handler(async () => {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseUrl = process.env.SUPABASE_URL;
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
 
-    if (!supabaseUrl || !serviceKey) {
-      throw new Error("Supabase environment configuration missing on server.");
-    }
-
-    const serviceClient = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false },
-    });
-
-    const { data, error } = await serviceClient
+    const { data: rows, error } = await serviceClient
       .from("contact_queries")
       .select("*")
       .order("created_at", { ascending: false });
@@ -567,22 +661,14 @@ export const listContactQueries = createServerFn({ method: "GET" })
       throw new Error(error.message);
     }
 
-    return data || [];
+    return rows || [];
   });
 
 export const deleteContactQuery = createServerFn({ method: "POST" })
-  .validator((d: unknown) => z.object({ id: z.string() }).parse(d))
+  .validator((d: unknown) => AdminTokenSchema.extend({ id: z.string() }).parse(d))
   .handler(async ({ data }) => {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseUrl = process.env.SUPABASE_URL;
-
-    if (!supabaseUrl || !serviceKey) {
-      throw new Error("Supabase environment configuration missing on server.");
-    }
-
-    const serviceClient = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false },
-    });
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
 
     const { error } = await serviceClient
       .from("contact_queries")
@@ -597,17 +683,10 @@ export const deleteContactQuery = createServerFn({ method: "POST" })
   });
 
 export const listContributorsWithStats = createServerFn({ method: "GET" })
-  .handler(async () => {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseUrl = process.env.SUPABASE_URL;
-
-    if (!supabaseUrl || !serviceKey) {
-      throw new Error("Supabase environment configuration missing on server.");
-    }
-
-    const serviceClient = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false },
-    });
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
 
     // 1. Fetch contributor profiles
     const { data: contribProfiles } = await serviceClient
@@ -764,7 +843,7 @@ export const listContributorsWithStats = createServerFn({ method: "GET" })
 
 export const recordContributorPayout = createServerFn({ method: "POST" })
   .validator((d: unknown) =>
-    z.object({
+    AdminTokenSchema.extend({
       contributor_id: z.string().uuid(),
       amount: z.number().positive(),
       payout_method: z.enum(["upi", "bank"]),
@@ -774,16 +853,8 @@ export const recordContributorPayout = createServerFn({ method: "POST" })
     }).parse(d)
   )
   .handler(async ({ data }) => {
-    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    const supabaseUrl = process.env.SUPABASE_URL;
-
-    if (!supabaseUrl || !serviceKey) {
-      throw new Error("Supabase environment configuration missing on server.");
-    }
-
-    const serviceClient = createClient(supabaseUrl, serviceKey, {
-      auth: { persistSession: false },
-    });
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
 
     // 1. Insert into contributor_payouts
     const { data: payout, error: pError } = await serviceClient
@@ -1251,7 +1322,9 @@ export const completePrebuiltProjectPurchase = createServerFn({ method: "POST" }
   });
 
 export const listInfluencersWithStats = createServerFn({ method: "GET" })
-  .handler(async () => {
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
     const serviceClient = getServiceSupabaseClient();
 
     const { data: profiles, error: profErr } = await serviceClient
@@ -1327,12 +1400,13 @@ export const listInfluencersWithStats = createServerFn({ method: "GET" })
 
 export const toggleInfluencerStatus = createServerFn({ method: "POST" })
   .validator((d: unknown) =>
-    z.object({
+    AdminTokenSchema.extend({
       influencerId: z.string().uuid(),
       status: z.enum(["active", "suspended"]),
     }).parse(d),
   )
   .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
     const serviceClient = getServiceSupabaseClient();
     const { data: updated, error } = await serviceClient
       .from("influencer_profiles")
@@ -1354,7 +1428,7 @@ export const toggleInfluencerStatus = createServerFn({ method: "POST" })
 
 export const recordInfluencerPayout = createServerFn({ method: "POST" })
   .validator((d: unknown) =>
-    z.object({
+    AdminTokenSchema.extend({
       influencer_id: z.string().uuid(),
       amount: z.number().positive(),
       payout_method: z.enum(["upi", "bank"]),
@@ -1364,6 +1438,7 @@ export const recordInfluencerPayout = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
     const serviceClient = getServiceSupabaseClient();
     const { data: payout, error: pError } = await serviceClient
       .from("influencer_payouts")
@@ -1397,4 +1472,197 @@ export const recordInfluencerPayout = createServerFn({ method: "POST" })
       .eq("id", data.influencer_id);
 
     return { success: true, payout };
+  });
+
+// =====================================================================
+// Protected Admin Library, Approvals, Blogs & Coupons Server Mutations
+// =====================================================================
+
+export const adminListLibraryProjects = createServerFn({ method: "GET" })
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const { data: rows, error } = await serviceClient
+      .from("library_projects")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return rows || [];
+  });
+
+export const adminSaveLibraryProject = createServerFn({ method: "POST" })
+  .validator((d: unknown) =>
+    AdminTokenSchema.extend({
+      id: z.string().uuid().optional(),
+      payload: z.object({
+        slug: z.string().min(1).max(200),
+        title: z.string().min(1).max(300),
+        description: z.string().max(20000),
+        long_description: z.string().max(200000).optional(),
+        price: z.number().nonnegative(),
+        category: z.string().min(1).max(120),
+        thumbnail: z.string().max(2000),
+        screenshots: z.array(z.string()).default([]),
+        youtube_id: z.string().max(200).optional(),
+        tech: z.array(z.string()).default([]),
+        zip_url: z.string().max(2000).optional(),
+        faqs: z.array(z.any()).default([]),
+      }),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const cleanPayload = {
+      ...data.payload,
+      description: sanitizeHtml(data.payload.description || ""),
+      long_description: sanitizeHtml(data.payload.long_description || ""),
+    };
+    if (data.id) {
+      const { error } = await serviceClient.from("library_projects").update(cleanPayload).eq("id", data.id);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await serviceClient.from("library_projects").insert([cleanPayload]);
+      if (error) throw new Error(error.message);
+    }
+    return { success: true };
+  });
+
+export const adminDeleteLibraryProject = createServerFn({ method: "POST" })
+  .validator((d: unknown) => AdminTokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const { error } = await serviceClient.from("library_projects").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { success: true };
+  });
+
+export const adminUpdateApprovalStatus = createServerFn({ method: "POST" })
+  .validator((d: unknown) =>
+    AdminTokenSchema.extend({
+      id: z.string().uuid(),
+      action: z.enum(["approve", "reject"]),
+      rejection_reason: z.string().max(1000).optional().nullable(),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const updatePayload =
+      data.action === "approve"
+        ? {
+            status: "published",
+            is_approved: true,
+            rejection_reason: null,
+            updated_at: new Date().toISOString(),
+          }
+        : {
+            status: "rejected",
+            is_approved: false,
+            rejection_reason: data.rejection_reason || "Project requirements not fully met.",
+            updated_at: new Date().toISOString(),
+          };
+    const { error } = await serviceClient.from("library_projects").update(updatePayload).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { success: true };
+  });
+
+export const adminListBlogPosts = createServerFn({ method: "GET" })
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const { data: rows, error } = await serviceClient
+      .from("blog_posts")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return rows || [];
+  });
+
+export const adminSaveBlogPost = createServerFn({ method: "POST" })
+  .validator((d: unknown) =>
+    AdminTokenSchema.extend({
+      id: z.string().uuid().optional(),
+      payload: z.object({
+        slug: z.string().min(1).max(200),
+        title: z.string().min(1).max(300),
+        content: z.string().min(1).max(200000),
+        thumbnail: z.string().max(2000),
+        category: z.string().max(120),
+      }),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const cleanPayload = {
+      ...data.payload,
+      content: sanitizeHtml(data.payload.content || ""),
+    };
+    if (data.id) {
+      const { error } = await serviceClient.from("blog_posts").update(cleanPayload).eq("id", data.id);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await serviceClient.from("blog_posts").insert([cleanPayload]);
+      if (error) throw new Error(error.message);
+    }
+    return { success: true };
+  });
+
+export const adminDeleteBlogPost = createServerFn({ method: "POST" })
+  .validator((d: unknown) => AdminTokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const { error } = await serviceClient.from("blog_posts").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { success: true };
+  });
+
+export const adminListCoupons = createServerFn({ method: "GET" })
+  .validator((d: unknown) => AdminTokenSchema.parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const { data: rows, error } = await serviceClient
+      .from("coupons")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return rows || [];
+  });
+
+export const adminCreateCoupon = createServerFn({ method: "POST" })
+  .validator((d: unknown) =>
+    AdminTokenSchema.extend({
+      code: z.string().min(2).max(40),
+      discount_type: z.enum(["percentage", "fixed"]),
+      discount_value: z.number().positive(),
+      active: z.boolean(),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const { error } = await serviceClient.from("coupons").insert({
+      code: data.code.trim().toUpperCase(),
+      discount_type: data.discount_type,
+      discount_value: data.discount_value,
+      active: data.active,
+    });
+    if (error) throw new Error(error.message);
+    return { success: true };
+  });
+
+export const adminDeleteCoupon = createServerFn({ method: "POST" })
+  .validator((d: unknown) => AdminTokenSchema.extend({ id: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    await requireValidAdminToken(data.adminToken);
+    const serviceClient = getServiceSupabaseClient();
+    const { error } = await serviceClient.from("coupons").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { success: true };
   });

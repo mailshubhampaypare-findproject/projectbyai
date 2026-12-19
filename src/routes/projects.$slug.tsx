@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
 import Footer from "@/components/Footer";
 import { HrReadmeSection } from "@/components/HrReadmeSection";
+import { SafeHtml } from "@/components/SafeHtml";
 import {
   getStoredReferralAttribution,
   computeDiscountedPrice,
@@ -160,12 +161,9 @@ function PublicProjectDetail() {
         };
 
         return (
-          <script
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify(productSchema)
-            }}
-          />
+          <script type="application/ld+json">
+            {JSON.stringify(productSchema)}
+          </script>
         );
       })()}
       <header className="max-w-6xl mx-auto w-full px-6 py-5 flex items-center justify-between border-b">
@@ -196,9 +194,9 @@ function PublicProjectDetail() {
                 ))}
               </div>
               <h1 className="text-3xl font-bold text-slate-900">{project.title}</h1>
-              <div 
-                className="project-html-content mt-6" 
-                dangerouslySetInnerHTML={{ __html: project.longDescription || "" }} 
+              <SafeHtml
+                html={project.longDescription || ""}
+                className="project-html-content mt-6"
               />
             </div>
 

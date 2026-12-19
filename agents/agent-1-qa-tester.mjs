@@ -306,16 +306,17 @@ async function runPlaywrightChecks(env, sampleSlug) {
       } else if (target.path === "/admin") {
         fieldChecks.hasLoginInputs = (await page.locator("input").count()) >= 2;
         const loginInputs = page.locator("input");
-        if ((await loginInputs.count()) >= 2) {
-          await loginInputs.nth(0).fill("admin@eduprojects.com");
-          await loginInputs.nth(1).fill("adminpassword123");
+        if ((await loginInputs.count()) >= 2 && env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {
+          await loginInputs.nth(0).fill(env.ADMIN_EMAIL);
+          await loginInputs.nth(1).fill(env.ADMIN_PASSWORD);
           await page.locator("button[type='submit']").first().click();
-          await page.waitForTimeout(1200);
+          await page.waitForTimeout(1500);
           const adminText = await page.evaluate(() => document.body?.innerText || "");
           fieldChecks.adminDashboardLoaded =
             adminText.includes("Project Library") || adminText.includes("Contributors");
           fieldChecks.hasProjectApprovalsSection = adminText.includes("Approvals");
           fieldChecks.hasContributorsSection = adminText.includes("Contributors");
+          fieldChecks.hasInfluencersSection = adminText.includes("Influencers");
         }
       }
 

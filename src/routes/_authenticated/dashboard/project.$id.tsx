@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { cn } from "@/lib/utils";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 
 export const Route = createFileRoute("/_authenticated/dashboard/project/$id")({
   head: () => ({ meta: [{ title: "Project Workspace — ScholarBuild" }] }),
@@ -886,9 +887,15 @@ function ArtifactTab({
 
   useEffect(() => {
     if (content) {
-      setHtmlContent(content);
+      setHtmlContent(sanitizeHtml(content));
     }
   }, [content]);
+
+  useEffect(() => {
+    if (editorRef.current && document.activeElement !== editorRef.current) {
+      editorRef.current.innerHTML = sanitizeHtml(htmlContent);
+    }
+  }, [htmlContent]);
 
   const run = async () => {
     if (tokens <= 0) {
@@ -1134,7 +1141,6 @@ function ArtifactTab({
                   contentEditable={true}
                   suppressContentEditableWarning={true}
                   className="outline-none min-h-[1000px] select-text text-left"
-                  dangerouslySetInnerHTML={{ __html: htmlContent }}
                 />
               </div>
             </div>

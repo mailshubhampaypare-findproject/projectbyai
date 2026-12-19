@@ -54,13 +54,14 @@ CREATE TABLE IF NOT EXISTS public.project_community_messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.project_community_messages TO anon, authenticated;
+GRANT SELECT ON public.project_community_messages TO anon, authenticated;
+GRANT INSERT, UPDATE, DELETE ON public.project_community_messages TO authenticated;
 GRANT ALL ON public.project_community_messages TO service_role;
 ALTER TABLE public.project_community_messages ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "anyone can select community messages" ON public.project_community_messages FOR SELECT USING (true);
-CREATE POLICY "anyone can insert community messages" ON public.project_community_messages FOR INSERT WITH CHECK (true);
-CREATE POLICY "creator can update community messages" ON public.project_community_messages FOR UPDATE USING (true);
-CREATE POLICY "creator can delete community messages" ON public.project_community_messages FOR DELETE USING (true);
+CREATE POLICY "authenticated inserts own community messages" ON public.project_community_messages FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "creator updates own community messages" ON public.project_community_messages FOR UPDATE TO authenticated USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "creator deletes own community messages" ON public.project_community_messages FOR DELETE TO authenticated USING (auth.uid() = user_id);
 
 -- 4. Reviews & Ratings (For Projects & Contributors)
 CREATE TABLE IF NOT EXISTS public.project_reviews (
@@ -75,14 +76,15 @@ CREATE TABLE IF NOT EXISTS public.project_reviews (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.project_reviews TO anon, authenticated;
+GRANT SELECT ON public.project_reviews TO anon, authenticated;
+GRANT INSERT, DELETE ON public.project_reviews TO authenticated;
 GRANT ALL ON public.project_reviews TO service_role;
 ALTER TABLE public.project_reviews ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "anyone can select project_reviews" ON public.project_reviews FOR SELECT USING (true);
-CREATE POLICY "anyone can insert project_reviews" ON public.project_reviews FOR INSERT WITH CHECK (true);
-CREATE POLICY "creator can delete project_reviews" ON public.project_reviews FOR DELETE USING (true);
+CREATE POLICY "authenticated inserts own project_reviews" ON public.project_reviews FOR INSERT TO authenticated WITH CHECK (auth.uid() = user_id);
+CREATE POLICY "creator deletes own project_reviews" ON public.project_reviews FOR DELETE TO authenticated USING (auth.uid() = user_id);
 
--- 5. 90% Tutorial Tier Requests
+-- 5. Tutorial Tier Requests
 CREATE TABLE IF NOT EXISTS public.tutorial_tier_requests (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   contributor_id UUID REFERENCES auth.users ON DELETE CASCADE,
@@ -95,9 +97,8 @@ CREATE TABLE IF NOT EXISTS public.tutorial_tier_requests (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.tutorial_tier_requests TO anon, authenticated;
+GRANT SELECT, INSERT ON public.tutorial_tier_requests TO authenticated;
 GRANT ALL ON public.tutorial_tier_requests TO service_role;
 ALTER TABLE public.tutorial_tier_requests ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "anyone can select tutorial_tier_requests" ON public.tutorial_tier_requests FOR SELECT USING (true);
-CREATE POLICY "anyone can insert tutorial_tier_requests" ON public.tutorial_tier_requests FOR INSERT WITH CHECK (true);
-CREATE POLICY "anyone can update tutorial_tier_requests" ON public.tutorial_tier_requests FOR UPDATE USING (true);
+CREATE POLICY "contributors select own tutorial_tier_requests" ON public.tutorial_tier_requests FOR SELECT TO authenticated USING (auth.uid() = contributor_id);
+CREATE POLICY "contributors insert own tutorial_tier_requests" ON public.tutorial_tier_requests FOR INSERT TO authenticated WITH CHECK (auth.uid() = contributor_id);

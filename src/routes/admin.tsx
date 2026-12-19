@@ -2,8 +2,28 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
-import { listRegisteredUsers, getSalesStatistics, listContactQueries, deleteContactQuery, listContributorsWithStats, recordContributorPayout } from "@/lib/projects.functions";
+import {
+  adminLogin,
+  verifyAdminSession,
+  adminListLibraryProjects,
+  adminSaveLibraryProject,
+  adminDeleteLibraryProject,
+  adminUpdateApprovalStatus,
+  adminListBlogPosts,
+  adminSaveBlogPost,
+  adminDeleteBlogPost,
+  adminListCoupons,
+  adminCreateCoupon,
+  adminDeleteCoupon,
+  listRegisteredUsers,
+  getSalesStatistics,
+  listContactQueries,
+  deleteContactQuery,
+  listContributorsWithStats,
+  recordContributorPayout,
+} from "@/lib/projects.functions";
 import { AdminInfluencersPanel } from "@/components/AdminInfluencersPanel";
+import { SafeHtml } from "@/components/SafeHtml";
 import { MOCK_BLOG_POSTS } from "@/lib/blog-data";
 import { PREBUILT_PROJECTS } from "@/lib/prebuilt-data";
 import { Button } from "@/components/ui/button";
@@ -280,13 +300,24 @@ function RichTextEditor({ value, onChange, placeholder, minHeight = "150px" }: R
   );
 }
 
-const DEFAULT_ADMIN_USER = "admin@eduprojects.com";
-const DEFAULT_ADMIN_PASS = "adminpassword123";
-
 function AdminPortal() {
   const [isLogged, setIsLogged] = useState(false);
+  const [adminToken, setAdminToken] = useState<string>("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [loggingIn, setLoggingIn] = useState(false);
+  const callAdminLogin = useServerFn(adminLogin);
+  const callVerifyAdminSession = useServerFn(verifyAdminSession);
+  const callListLibraryProjects = useServerFn(adminListLibraryProjects);
+  const callSaveLibraryProject = useServerFn(adminSaveLibraryProject);
+  const callDeleteLibraryProject = useServerFn(adminDeleteLibraryProject);
+  const callUpdateApproval = useServerFn(adminUpdateApprovalStatus);
+  const callListBlogPosts = useServerFn(adminListBlogPosts);
+  const callSaveBlogPost = useServerFn(adminSaveBlogPost);
+  const callDeleteBlogPost = useServerFn(adminDeleteBlogPost);
+  const callListCoupons = useServerFn(adminListCoupons);
+  const callCreateCoupon = useServerFn(adminCreateCoupon);
+  const callDeleteCoupon = useServerFn(adminDeleteCoupon);
   
   const [activeTab, setActiveTab] = useState<"library" | "approvals" | "contributors" | "influencers" | "blogs" | "users" | "coupons" | "queries">("library");
 
@@ -441,14 +472,24 @@ function AdminPortal() {
   };
 
   useEffect(() => {
-    const authSession = sessionStorage.getItem("sb_admin_auth");
-    if (authSession === "true") {
-      setIsLogged(true);
-    }
+    const savedToken = sessionStorage.getItem("sb_admin_token");
+    if (!savedToken) return;
+    callVerifyAdminSession({ data: { adminToken: savedToken } })
+      .then((res) => {
+        if (res?.valid) {
+          setAdminToken(savedToken);
+          setIsLogged(true);
+        } else {
+          sessionStorage.removeItem("sb_admin_token");
+        }
+      })
+      .catch(() => {
+        sessionStorage.removeItem("sb_admin_token");
+      });
   }, []);
 
   useEffect(() => {
-    if (isLogged) {
+    if (isLogged && adminToken) {
       loadLibraryProjects();
       loadBlogPosts();
       loadUsers();
@@ -457,7 +498,7 @@ function AdminPortal() {
       loadQueries();
       loadContributors();
     }
-  }, [isLogged]);
+  }, [isLogged, adminToken]);
 
   // Extract unique categories
   useEffect(() => {
@@ -495,15 +536,12 @@ function AdminPortal() {
     return (match && match[2].length === 11) ? match[2] : input;
   };
 
-  // Load from Supabase
+  // Load from Server Functions (protected by adminToken)
   const loadLibraryProjects = async () => {
+    if (!adminToken) return;
     setLoadingProjects(true);
     try {
-      const { data, error } = await supabase
-        .from("library_projects")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
+      const data = await callListLibraryProjects({ data: { adminToken } });
       setProjects(data || []);
     } catch (err: any) {
       toast.error("Failed to load projects: " + err.message);
@@ -513,13 +551,10 @@ function AdminPortal() {
   };
 
   const loadBlogPosts = async () => {
+    if (!adminToken) return;
     setLoadingBlogs(true);
     try {
-      const { data, error } = await supabase
-        .from("blog_posts")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) throw error;
+      const data = await callListBlogPosts({ data: { adminToken } });
       setBlogs(data || []);
     } catch (err: any) {
       toast.error("Failed to load blogs: " + err.message);
@@ -531,17 +566,17 @@ function AdminPortal() {
   const [usersError, setUsersError] = useState<string | null>(null);
 
   const loadUsers = async () => {
+    if (!adminToken) return;
     setLoadingUsers(true);
     setUsersError(null);
     try {
-      const data = await fetchUsers();
+      const data = await fetchUsers({ data: { adminToken } });
       setUsers(data || []);
     } catch (err: any) {
       console.warn("Failed to load users: ", err);
-      // Clean up the error message if it's the environment key warning
       const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("SUPABASE_SERVICE_ROLE_KEY")) {
-        setUsersError("SUPABASE_SERVICE_ROLE_KEY is missing in your .env file. Please paste your service role key in your .env to see registered users.");
+      if (msg.includes("configuration missing") || msg.includes("missing in environment")) {
+        setUsersError("Server Admin Key is missing in your server .env configuration. Please configure the admin database key to view registered users.");
       } else {
         setUsersError(msg);
       }
@@ -551,9 +586,10 @@ function AdminPortal() {
   };
 
   const loadSales = async () => {
+    if (!adminToken) return;
     setLoadingSales(true);
     try {
-      const data = await fetchSales();
+      const data = await fetchSales({ data: { adminToken } });
       setSales(data || []);
     } catch (err: any) {
       console.warn("Failed to load sales statistics: ", err);
@@ -563,9 +599,10 @@ function AdminPortal() {
   };
 
   const loadContributors = async () => {
+    if (!adminToken) return;
     setLoadingContributors(true);
     try {
-      const res = await fetchContributors();
+      const res = await fetchContributors({ data: { adminToken } });
       if (res && res.contributors) {
         setContributorsData(res);
       }
@@ -608,6 +645,7 @@ function AdminPortal() {
 
       const res = await submitPayout({
         data: {
+          adminToken,
           contributor_id: payoutTargetContributor.id,
           amount: Number(payoutAmountInput),
           payout_method: method as "upi" | "bank",
@@ -701,22 +739,12 @@ function AdminPortal() {
   };
 
   const loadCoupons = async () => {
+    if (!adminToken) return;
     setLoadingCoupons(true);
     setCouponsTableMissing(false);
     try {
-      const { data, error } = await supabase
-        .from("coupons")
-        .select("*")
-        .order("created_at", { ascending: false });
-      if (error) {
-        if (error.code === "PGRST116" || error.message.includes("does not exist")) {
-          setCouponsTableMissing(true);
-        } else {
-          throw error;
-        }
-      } else {
-        setCoupons(data || []);
-      }
+      const data = await callListCoupons({ data: { adminToken } });
+      setCoupons(data || []);
     } catch (err: any) {
       console.warn("Coupons load failed: ", err);
       setCouponsTableMissing(true);
@@ -726,10 +754,11 @@ function AdminPortal() {
   };
 
   const loadQueries = async () => {
+    if (!adminToken) return;
     setLoadingQueries(true);
     setQueriesTableMissing(false);
     try {
-      const data = await fetchQueries();
+      const data = await fetchQueries({ data: { adminToken } });
       setQueries(data || []);
     } catch (err: any) {
       console.warn("Queries load failed: ", err);
@@ -752,7 +781,7 @@ function AdminPortal() {
   const handleDeleteQuery = async (id: string) => {
     if (!confirm("Are you sure you want to delete this contact query?")) return;
     try {
-      await deleteQueryFn({ data: { id } });
+      await deleteQueryFn({ data: { adminToken, id } });
       toast.success("Query deleted successfully");
       loadQueries();
     } catch (err: any) {
@@ -777,16 +806,15 @@ function AdminPortal() {
     }
 
     try {
-      const { error } = await supabase
-        .from("coupons")
-        .insert({
+      await callCreateCoupon({
+        data: {
+          adminToken,
           code: couponForm.code.trim().toUpperCase(),
-          discount_type: couponForm.discount_type,
+          discount_type: couponForm.discount_type as "percentage" | "fixed",
           discount_value: val,
-          active: couponForm.active
-        });
-
-      if (error) throw error;
+          active: couponForm.active,
+        },
+      });
       toast.success("Coupon created successfully!");
       setCouponForm({
         code: "",
@@ -803,11 +831,7 @@ function AdminPortal() {
   const handleDeleteCoupon = async (id: string) => {
     if (!confirm("Are you sure you want to delete this coupon?")) return;
     try {
-      const { error } = await supabase
-        .from("coupons")
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
+      await callDeleteCoupon({ data: { adminToken, id } });
       toast.success("Coupon deleted!");
       loadCoupons();
     } catch (err: any) {
@@ -815,19 +839,27 @@ function AdminPortal() {
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username === DEFAULT_ADMIN_USER && password === DEFAULT_ADMIN_PASS) {
-      sessionStorage.setItem("sb_admin_auth", "true");
-      setIsLogged(true);
-      toast.success("Welcome back, Admin!");
-    } else {
-      toast.error("Invalid email or password.");
+    setLoggingIn(true);
+    try {
+      const res = await callAdminLogin({ data: { email: username.trim(), password } });
+      if (res?.adminToken) {
+        sessionStorage.setItem("sb_admin_token", res.adminToken);
+        setAdminToken(res.adminToken);
+        setIsLogged(true);
+        toast.success("Welcome back, Admin!");
+      }
+    } catch (err: any) {
+      toast.error(err?.message || "Invalid email or password.");
+    } finally {
+      setLoggingIn(false);
     }
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem("sb_admin_auth");
+    sessionStorage.removeItem("sb_admin_token");
+    setAdminToken("");
     setIsLogged(false);
     toast.success("Logged out successfully.");
   };
@@ -914,22 +946,14 @@ function AdminPortal() {
     };
 
     try {
-      if (editingProject) {
-        // Update
-        const { error } = await supabase
-          .from("library_projects")
-          .update(payload)
-          .eq("id", editingProject.id);
-        if (error) throw error;
-        toast.success("Project updated successfully!");
-      } else {
-        // Create
-        const { error } = await supabase
-          .from("library_projects")
-          .insert([payload]);
-        if (error) throw error;
-        toast.success("Project added to library!");
-      }
+      await callSaveLibraryProject({
+        data: {
+          adminToken,
+          ...(editingProject ? { id: editingProject.id } : {}),
+          payload,
+        },
+      });
+      toast.success(editingProject ? "Project updated successfully!" : "Project added to library!");
       setIsProjectModalOpen(false);
       resetProjectForm();
       loadLibraryProjects();
@@ -987,8 +1011,7 @@ function AdminPortal() {
   const deleteProject = async (id: string) => {
     if (!confirm("Are you sure you want to delete this project?")) return;
     try {
-      const { error } = await supabase.from("library_projects").delete().eq("id", id);
-      if (error) throw error;
+      await callDeleteLibraryProject({ data: { adminToken, id } });
       toast.success("Project deleted successfully.");
       loadLibraryProjects();
     } catch (err: any) {
@@ -1033,17 +1056,9 @@ function AdminPortal() {
   const handleApproveProject = async (project: any) => {
     setProcessingApprovalId(project.id);
     try {
-      const { error } = await supabase
-        .from("library_projects")
-        .update({
-          status: "published",
-          is_approved: true,
-          rejection_reason: null,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", project.id);
-      
-      if (error) throw error;
+      await callUpdateApproval({
+        data: { adminToken, id: project.id, action: "approve" },
+      });
 
       setProjects((prev) =>
         prev.map((p) =>
@@ -1076,17 +1091,9 @@ function AdminPortal() {
     setProcessingApprovalId(rejectionTargetProject.id);
     try {
       const reason = rejectionReasonInput.trim() || "Project requirements not fully met. Please verify code or documentation.";
-      const { error } = await supabase
-        .from("library_projects")
-        .update({
-          status: "rejected",
-          is_approved: false,
-          rejection_reason: reason,
-          updated_at: new Date().toISOString()
-        })
-        .eq("id", rejectionTargetProject.id);
-
-      if (error) throw error;
+      await callUpdateApproval({
+        data: { adminToken, id: rejectionTargetProject.id, action: "reject", rejection_reason: reason },
+      });
 
       setProjects((prev) =>
         prev.map((p) =>
@@ -1259,20 +1266,14 @@ function AdminPortal() {
     };
 
     try {
-      if (editingBlog) {
-        const { error } = await supabase
-          .from("blog_posts")
-          .update(payload)
-          .eq("id", editingBlog.id);
-        if (error) throw error;
-        toast.success("Blog post updated!");
-      } else {
-        const { error } = await supabase
-          .from("blog_posts")
-          .insert([payload]);
-        if (error) throw error;
-        toast.success("Blog post created!");
-      }
+      await callSaveBlogPost({
+        data: {
+          adminToken,
+          ...(editingBlog ? { id: editingBlog.id } : {}),
+          payload,
+        },
+      });
+      toast.success(editingBlog ? "Blog post updated!" : "Blog post created!");
       setIsBlogModalOpen(false);
       resetBlogForm();
       loadBlogPosts();
@@ -1319,8 +1320,7 @@ function AdminPortal() {
   const deleteBlog = async (id: string) => {
     if (!confirm("Are you sure you want to delete this blog post?")) return;
     try {
-      const { error } = await supabase.from("blog_posts").delete().eq("id", id);
-      if (error) throw error;
+      await callDeleteBlogPost({ data: { adminToken, id } });
       toast.success("Blog post deleted.");
       loadBlogPosts();
     } catch (err: any) {
@@ -1541,7 +1541,10 @@ function AdminPortal() {
                           <span className="font-bold text-primary text-base">₹{p.price}</span>
                         </div>
                         <h3 className="font-bold text-lg leading-snug line-clamp-2">{p.title}</h3>
-                        <div className="text-xs text-muted-foreground line-clamp-2 leading-relaxed prose dark:prose-invert max-w-none text-[10px]" dangerouslySetInnerHTML={{ __html: p.description || "" }} />
+                        <SafeHtml
+                          html={p.description || ""}
+                          className="text-xs text-muted-foreground line-clamp-2 leading-relaxed prose dark:prose-invert max-w-none text-[10px]"
+                        />
                       </div>
                       
                       <div className="flex gap-2 pt-2 border-t">
@@ -2395,9 +2398,9 @@ function AdminPortal() {
                     {/* Short Summary */}
                     <div className="space-y-2">
                       <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Project Summary</h4>
-                      <div
+                      <SafeHtml
+                        html={reviewingProject.description || "No summary provided."}
                         className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs leading-relaxed max-h-40 overflow-y-auto"
-                        dangerouslySetInnerHTML={{ __html: reviewingProject.description || "No summary provided." }}
                       />
                     </div>
 
@@ -2405,9 +2408,9 @@ function AdminPortal() {
                     {reviewingProject.long_description && (
                       <div className="space-y-2">
                         <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">Detailed Documentation / README</h4>
-                        <div
+                        <SafeHtml
+                          html={reviewingProject.long_description}
                           className="p-3.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 text-xs leading-relaxed max-h-60 overflow-y-auto project-html-content"
-                          dangerouslySetInnerHTML={{ __html: reviewingProject.long_description }}
                         />
                       </div>
                     )}
@@ -3167,7 +3170,7 @@ function AdminPortal() {
             )}
           </div>
         ) : activeTab === "influencers" ? (
-          <AdminInfluencersPanel />
+          <AdminInfluencersPanel adminToken={adminToken} />
         ) : activeTab === "blogs" ? (
           <div className="space-y-8 max-w-6xl mx-auto">
             {/* Blog Header */}
@@ -3604,20 +3607,18 @@ function AdminPortal() {
                     <div className="flex gap-3">
                       <HelpCircle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                       <div className="space-y-1">
-                        <h3 className="font-bold text-sm text-amber-800 dark:text-amber-300">SUPABASE_SERVICE_ROLE_KEY Required</h3>
+                        <h3 className="font-bold text-sm text-amber-800 dark:text-amber-300">Server Admin Key Required</h3>
                         <p className="text-xs text-amber-700/90 dark:text-amber-400/90 leading-relaxed">
                           {usersError}
                         </p>
                         <div className="text-xs text-amber-700/90 dark:text-amber-400/90 pt-2 space-y-1">
-                          <p><strong>To find your service role key:</strong></p>
+                          <p><strong>To configure your server admin key:</strong></p>
                           <ol className="list-decimal pl-4 space-y-0.5">
                             <li>Go to your <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="underline font-bold hover:text-amber-900">Supabase Project Console</a></li>
                             <li>Click on <strong>Project Settings</strong> (gear icon at bottom left)</li>
                             <li>Select <strong>API</strong> settings in the submenu</li>
-                            <li>Scroll down to the <strong>Project API Keys</strong> section and copy the key labeled <code>service_role</code> / <code>secret</code> (starts with <code>eyJ...</code>)</li>
-                            <li>Open your project's local <strong><code>.env</code></strong> file and paste it: <br />
-                              <code>SUPABASE_SERVICE_ROLE_KEY="your-copied-service-role-key"</code>
-                            </li>
+                            <li>Scroll down to <strong>Project API Keys</strong> and copy the secret admin key</li>
+                            <li>Add it to your server <strong><code>.env</code></strong> / Cloudflare environment variables and restart the server.</li>
                           </ol>
                         </div>
                       </div>

@@ -10,6 +10,7 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { GraduationCap, ArrowLeft, Search, ShoppingBag, Instagram, Youtube, Linkedin } from "lucide-react";
 import { toast } from "sonner";
 import Footer from "@/components/Footer";
+import { SafeHtml } from "@/components/SafeHtml";
 
 export const Route = createFileRoute("/projects/")({
   head: () => ({ meta: [{ title: "Project Library — projectbyAI" }] }),
@@ -137,7 +138,7 @@ function PublicProjectsPage() {
                       return (
                         <img
                           src={thumbUrl}
-                          alt={thumbAlt || p.title}
+                          alt={thumbAlt || `Detailed preview thumbnail for ${p.title} - ${p.category || "Final Year Project"}`}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       );
@@ -150,7 +151,10 @@ function PublicProjectsPage() {
                     <h3 className="font-bold text-lg leading-snug group-hover:text-primary transition-colors line-clamp-2">
                       {p.title}
                     </h3>
-                    <div className="text-sm text-muted-foreground line-clamp-3 leading-relaxed prose dark:prose-invert max-w-none text-xs" dangerouslySetInnerHTML={{ __html: p.description || "" }} />
+                    <SafeHtml
+                      html={p.description || ""}
+                      className="text-sm text-muted-foreground line-clamp-3 leading-relaxed prose dark:prose-invert max-w-none text-xs"
+                    />
                   </div>
                 </div>
                 
