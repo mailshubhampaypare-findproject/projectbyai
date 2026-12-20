@@ -1,0 +1,154 @@
+{
+  "agent": "Agent 1 — Website QA & Security Tester",
+  "date": "2026-12-20",
+  "generatedAt": "20/12/2026, 3:12:51 pm IST",
+  "siteUrl": "https://www.projectbyai.com",
+  "overallStatus": "FAIL",
+  "buildResult": {
+    "ok": true,
+    "skipped": false,
+    "summary": "vite client + SSR Nitro build succeeded (0 errors)"
+  },
+  "missingJsxImports": [],
+  "securityFindings": [],
+  "httpResults": [
+    {
+      "route": "/",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/projects",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/contributor",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/contact",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/blog",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/admin",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/privacy",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/terms-and-condition",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/refund",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    }
+  ],
+  "dbHealth": {
+    "ok": false,
+    "projectCount": 0,
+    "publishedCount": 0,
+    "pendingApprovalCount": 0,
+    "contactQueryCount": 0,
+    "schemaWarnings": [],
+    "error": "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in environment."
+  },
+  "e2e": {
+    "executed": true,
+    "pages": [
+      {
+        "name": "Homepage",
+        "path": "/",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {
+          "hasFooterContactEmail": false,
+          "hasHeroSearchInput": true,
+          "faqToggleWorks": true
+        }
+      },
+      {
+        "name": "Projects Library",
+        "path": "/projects",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {}
+      },
+      {
+        "name": "Contributor Hub",
+        "path": "/contributor",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {
+          "noReferenceError": true,
+          "has70PercentCommission": true,
+          "hasNo90PercentLeak": true,
+          "hasAuthInputs": true
+        }
+      },
+      {
+        "name": "Contact Us",
+        "path": "/contact",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {
+          "hasGmail": true,
+          "hasContactEmail": true,
+          "hasFormInputs": true
+        }
+      },
+      {
+        "name": "Admin Portal",
+        "path": "/admin",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {
+          "hasLoginInputs": true
+        }
+      }
+    ]
+  },
+  "codeReview": {
+    "recentCommits": "commit 33fc758156e7d1f4a8d33b8fc811ae15a86885c1\nMerge: ee9c074 a8e9231\nAuthor: Shubham Paypare <shubhampaypare@MacBookAir.lan>\nDate:   Sat Dec 19 16:25:51 2026 +0530\n\n    Merge remote-tracking branch 'origin/main'\n\ncommit ee9c07471d103b7f24862837da2a07e3f4e8dfb8\nAuthor: Shubham Paypare <shubhampaypare@MacBookAir.lan>\nDate:   Sat Dec 19 16:24:57 2026 +0530\n\n    Harden security: server-side admin auth, HMAC sessions, SafeHtml XSS sanitizer, and locked-down RLS policies\n\n agents/agent-1-qa-tester.mjs                       |   9 +-\n src/components/AdminInfluencersPanel.tsx           |  10 +-\n src/components/SafeHtml.tsx                        |  28 ++\n src/components/ui/chart.tsx                        |  27 +-\n src/lib/projects.functions.ts                      | 438 +++++++++++++++++----\n src/lib/sanitize-html.ts                           | 181 +++++++++\n src/routes/__root.tsx                              |  14 +-\n .../_authenticated/dashboard/prebuilt/$slug.tsx    |   3 +-\n .../_authenticated/dashboard/prebuilt/index.tsx    |   6 +-\n .../_authenticated/dashboard/project.$id.tsx       |  10 +-\n src/routes/admin.tsx                               | 263 +++++++------\n src/routes/blog/$slug.tsx                          |  40 +-\n src/routes/projects.$slug.tsx                      |  16 +-\n src/routes/projects.index.tsx                      |   8 +-\n supabase_schema_contact_queries.sql                |  18 +-\n supabase_schema_contributor.sql                    |  25 +-\n supabase_schema_contributor_payouts.sql            |  23 +-\n supabase_schema_security_hardening.sql             | 104 +++++\n supabase_schema_update.sql                         |  12 +-\n 19 files changed, 914 insertions(+), 321 deletions(-)\n\ncommit a8e9231ef85cd99bb95b6fc844ab9d93a887ae64\nAuthor: projectbyai-ceo-agent[bot] <contact@projectbyai.com>\nDate:   Sat Dec 19 09:35:03 2026 +0000\n\n    chore(agents): daily 9AM IST 4-agent CEO report & verified updates\n\n agents/reports/2026-12-19-dev-report.json     |   8 +\n agents/reports/2026-12-19-dev-report.md       |   7 +\n agents/reports/2026-12-19-qa-report.json      | 375 +++++++++++++++\n agents/reports/2026-12-19-qa-report.md        | 143 ++++++\n agents/reports/2026-12-19-seo-report.json     | 653 ++++++++++++++++++++++++++\n agents/reports/2026-12-19-seo-report.md       |  80 ++++\n agents/reports/daily/2026-12-19-ceo-report.md |  56 +++\n agents/state/ceo-plan.json                    |   4 +-\n 8 files changed, 1324 insertions(+), 2 deletions(-)",
+    "workingTree": "M agents/state/ceo-plan.json\n M public/sitemap.xml\n?? agents/reports/2026-12-20-dev-report.json\n?? agents/reports/2026-12-20-dev-report.md\n?? agents/reports/2026-12-20-seo-report.json\n?? agents/reports/2026-12-20-seo-report.md",
+    "aiReview": "No pending code diff to AI-review."
+  }
+}
