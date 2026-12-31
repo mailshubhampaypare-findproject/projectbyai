@@ -30,7 +30,9 @@ import {
   slugify,
   askGemini,
   archiveReportToSupabase,
+  inspectFolderProjectDetails,
 } from "./lib/common.mjs";
+import { generateSafeShowcaseHtml } from "./lib/showcase-builder.mjs";
 
 const CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const THUMB_HISTORY_PATH = path.join(STATE_DIR, "thumbnail-history.json");
@@ -153,13 +155,13 @@ function startLocalAppProcess(appDir, port) {
     return spawn(pyBin, ["-m", "uvicorn", "main:app", "--host", "127.0.0.1", "--port", String(port)], {
       cwd: appDir,
       env,
-      stdio: "ignore",
+      stdio: ["ignore", "pipe", "pipe"],
       detached: true,
     });
   }
 
   if (fs.existsSync(appPyPath)) {
-    return spawn(pyBin, ["app.py"], { cwd: appDir, env, stdio: "ignore", detached: true });
+    return spawn(pyBin, ["app.py"], { cwd: appDir, env, stdio: ["ignore", "pipe", "pipe"], detached: true });
   }
 
   return null;
@@ -182,11 +184,17 @@ async function captureAppScreenshots(browser, appDir, folderPath, port) {
   const screenshots = [];
   const proc = startLocalAppProcess(appDir, port);
   if (!proc) return screenshots;
+  let startupLogs = "";
+  proc.stdout?.on("data", (d) => { startupLogs += d.toString(); });
+  proc.stderr?.on("data", (d) => { startupLogs += d.toString(); });
 
   const baseUrl = `http://127.0.0.1:${port}`;
   try {
     const ready = await waitForHttpReady(baseUrl, 18000);
-    if (!ready) return screenshots;
+    if (!ready) {
+      console.warn(`[Agent 5] App at ${baseUrl} did not respond in time. Logs:\n${startupLogs.slice(-800)}`);
+      return screenshots;
+    }
 
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
@@ -267,7 +275,7 @@ Return ONLY valid JSON with these exact fields:
     "hardware": "Verified or practical minimal dev specs stated in docs (do not invent)",
     "run_steps": ["Step 1...", "Step 2...", "Step 3..."]
   },
-  "what_you_receive": ["List ONLY deliverables verified in the folder inventory (e.g. Source Code in app/, README.md setup guide, SYNOPSIS.md academic synopsis, test suite)"],
+  "what_you_receive": ["List ONLY the customer download ZIP deliverables: Project source code in app/, README.md, and SYNOPSIS.md. NEVER list qa-report.md or research-report.md as included deliverables."],
   "detailed_description_html": "Complete reader-friendly HTML page content (<h3>, <p>, <ul>, <li>, <strong>, <code>) covering: Project Introduction, How It Works (step by step), Main Features, Technologies Used (with purpose), Technical Implementation, Learning Outcomes, Requirements & Setup, and What You Receive. NO em/en dashes, NO AI clichés.",
   "tech": ["4 to 7 concise badge strings"],
   "faqs": [
@@ -601,11 +609,37 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
       const hasShot1 = fs.existsSync(path.join(folderPath, "screenshot-1.png"));
       const existingListing = readJsonSafe(listingJsonPath, null);
       const hasSeoCollab = Boolean(existingListing?.seo_review_summary);
+      const hasShowcase = fs.existsSync(path.join(folderPath, "preview-showcase.html"));
+      const appDir = path.join(folderPath, "app");
+
+      if (!hasShowcase && fs.existsSync(appDir)) {
+        try {
+          await generateSafeShowcaseHtml({ browser, appDir, folderPath, port: portCounter++ });
+          console.log(`[Agent 5] Generated safe read-only preview-showcase.html for "${folderName}".`);
+        } catch (err) {
+          console.warn(`[Agent 5] Preview showcase generation skipped for "${folderName}": ${err.message}`);
+        }
+      }
 
       if (!force && existingListing && hasAnyThumb && hasShot1 && hasSeoCollab) {
         results.push({ folder: folderName, action: "ALREADY_COMPLETE" });
         continue;
       }
+
+      // Pre-work details gate: never start screenshots, copywriting, or thumbnail design without full project details
+      const readiness = inspectFolderProjectDetails(folderPath, folderName);
+      if (!readiness.ready) {
+        console.log(
+          `[Agent 5 - Human Writer & Designer] Skipping "${folderName}" — WAITING_FOR_PROJECT_DETAILS (missing: ${readiness.missing.join(", ")}). Re-check after 1 hour.`
+        );
+        results.push({
+          folder: folderName,
+          action: "WAITING_FOR_PROJECT_DETAILS",
+          reason: `Missing required details: ${readiness.missing.join(", ")}. Re-check after 1 hour.`,
+        });
+        continue;
+      }
+
       if (limit > 0 && generatedCount >= limit) {
         results.push({ folder: folderName, action: "DEFERRED_BY_LIMIT" });
         continue;
@@ -615,10 +649,14 @@ export async function runAgent5Creative({ force = false, limit = 0, targetFolder
 
       try {
         // 1. Capture live screenshots FIRST so we inspect actual UI before writing & thumbnail design
-        const appDir = path.join(folderPath, "app");
         let screenshots = [];
         if (fs.existsSync(appDir)) {
           screenshots = await captureAppScreenshots(browser, appDir, folderPath, portCounter++);
+          if (screenshots.length === 0) {
+            throw new Error(
+              `Could not capture live UI screenshots from ${appDir} (server failed to respond or browser capture returned 0 images). Refusing to generate a blank thumbnail.`
+            );
+          }
         }
 
         // 2. Read COMPLETE project folder documentation (especially full research-report.md!)

@@ -6,16 +6,18 @@ import {
   createRazorpayOrder,
   resolveReferralCoupon,
   completePrebuiltProjectPurchase,
+  getProjectShowcaseAvailability,
 } from "@/lib/projects.functions";
 import { computeDiscountedPrice, getStoredReferralAttribution } from "@/lib/referral";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, Check, ShoppingCart, Download, X, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Check, ShoppingCart, Download, X, CheckCircle2, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { SafeHtml } from "@/components/SafeHtml";
+import { ProjectPreviewModal } from "@/components/ProjectPreviewModal";
 
 export const Route = createFileRoute("/_authenticated/dashboard/prebuilt/$slug")({
   head: ({ params }) => {
@@ -48,15 +50,17 @@ export const Route = createFileRoute("/_authenticated/dashboard/prebuilt/$slug")
       faqs: p.faqs || [],
       zipUrl: p.zip_url || "",
     };
-    return { project: normalized };
+    const showcaseCheck = await getProjectShowcaseAvailability({ data: { slug: normalized.slug } }).catch(() => ({ available: false }));
+    return { project: normalized, hasShowcase: Boolean(showcaseCheck?.available) };
   },
   component: PrebuiltDetail,
 });
 
 function PrebuiltDetail() {
-  const { project } = Route.useLoaderData() as { project: any };
+  const { project, hasShowcase } = Route.useLoaderData() as { project: any; hasShowcase: boolean };
   const [activeScreenshot, setActiveScreenshot] = useState<string | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const navigate = useNavigate();
   const [showPurchaseSuccess, setShowPurchaseSuccess] = useState(false);
   const callCreateOrder = useServerFn(createRazorpayOrder);
@@ -363,6 +367,16 @@ function PrebuiltDetail() {
               <Button size="lg" className="w-full bg-gradient-primary shadow-elegant font-semibold" onClick={handleBuy}>
                 <ShoppingCart className="h-4 w-4 mr-2" /> Buy now
               </Button>
+              {hasShowcase && (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="w-full font-semibold border-slate-300 text-slate-900 hover:bg-slate-50"
+                  onClick={() => setPreviewOpen(true)}
+                >
+                  <Eye className="h-4 w-4 mr-2 text-primary" /> Live Preview
+                </Button>
+              )}
             </Card>
             <Card className="p-4 flex items-center gap-3 text-sm bg-slate-50/50">
               <Download className="h-5 w-5 text-primary" />
@@ -395,6 +409,15 @@ function PrebuiltDetail() {
           </div>
         </div>
       )}
+
+      <ProjectPreviewModal
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        slug={project.slug}
+        title={project.title}
+        priceLabel={`₹${getDiscountedPrice(Number(project.price))}`}
+        onBuyClick={handleBuy}
+      />
 
       {/* Purchase Success Modal */}
       <Dialog open={showPurchaseSuccess} onOpenChange={(open) => {

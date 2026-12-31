@@ -126,7 +126,8 @@ export async function syncAgentInbox({ force = false, verbose = true } = {}) {
     const info = collectProjectAssets(folderPath, dir.name);
     const remoteBase = `${INBOX_PREFIX}/${dir.name}`;
 
-    // 1. Prepare clean ZIP containing app/ + README + SYNOPSIS/viva docs
+    // 1. Prepare clean customer ZIP containing ONLY project source (app/ or src/) + README.md + SYNOPSIS.md
+    //    (excludes qa-report.md and research-report.md; those are synced separately under docs/ for internal agents)
     let zipUrl = null;
     let zipHash = null;
     const expectedZipName = `${info.baseSlug}.zip`;
@@ -188,12 +189,13 @@ export async function syncAgentInbox({ force = false, verbose = true } = {}) {
       if (cache[cacheKey]?.hash === hash && cache[cacheKey]?.url) {
         thumbnailUrl = cache[cacheKey].url;
       } else {
-        thumbnailUrl = await uploadBufferToSupabase(
+        const baseUrl = await uploadBufferToSupabase(
           supabase,
           `${remoteBase}/media/${thumbFile}`,
           fs.readFileSync(info.thumbnail.path),
           getMimeType(info.thumbnail.path)
         );
+        thumbnailUrl = `${baseUrl}?v=${hash.slice(0, 8)}`;
         newCache[cacheKey] = { hash, url: thumbnailUrl };
         if (verbose) console.log(`[Sync] Uploaded thumbnail: ${dir.name}/${info.thumbnail.fileName}`);
       }
@@ -210,15 +212,37 @@ export async function syncAgentInbox({ force = false, verbose = true } = {}) {
       if (cache[cacheKey]?.hash === hash && cache[cacheKey]?.url) {
         screenshotUrls.push(cache[cacheKey].url);
       } else {
-        const url = await uploadBufferToSupabase(
+        const baseUrl = await uploadBufferToSupabase(
           supabase,
           `${remoteBase}/media/screenshot-${i + 1}${ext}`,
           fs.readFileSync(scr.path),
           getMimeType(scr.path)
         );
+        const url = `${baseUrl}?v=${hash.slice(0, 8)}`;
         newCache[cacheKey] = { hash, url };
         screenshotUrls.push(url);
         if (verbose) console.log(`[Sync] Uploaded screenshot: ${dir.name}/${scr.name}`);
+      }
+    }
+
+    // 5. Sync safe read-only showcase HTML (stored under previews/<slug>-showcase.html; never zipped into customer app package)
+    let previewShowcaseUrl = null;
+    const showcasePath = path.join(folderPath, "preview-showcase.html");
+    if (fs.existsSync(showcasePath)) {
+      const hash = sha256File(showcasePath);
+      const cacheKey = `${dir.name}/preview-showcase`;
+      if (cache[cacheKey]?.hash === hash && cache[cacheKey]?.url) {
+        previewShowcaseUrl = cache[cacheKey].url;
+      } else {
+        const baseUrl = await uploadBufferToSupabase(
+          supabase,
+          `previews/${info.baseSlug}-showcase.html`,
+          fs.readFileSync(showcasePath),
+          "text/html; charset=utf-8"
+        );
+        previewShowcaseUrl = `${baseUrl}?v=${hash.slice(0, 8)}`;
+        newCache[cacheKey] = { hash, url: previewShowcaseUrl };
+        if (verbose) console.log(`[Sync] Uploaded safe showcase: previews/${info.baseSlug}-showcase.html`);
       }
     }
 
@@ -228,8 +252,10 @@ export async function syncAgentInbox({ force = false, verbose = true } = {}) {
       projectDate: info.projectDate,
       hasCodeZip: Boolean(zipUrl),
       hasThumbnail: Boolean(thumbnailUrl),
+      hasShowcase: Boolean(previewShowcaseUrl),
       zipUrl,
       thumbnailUrl,
+      previewShowcaseUrl,
       screenshotUrls,
       docUrls,
       syncedAt: new Date().toISOString(),

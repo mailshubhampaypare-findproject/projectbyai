@@ -4,13 +4,15 @@ import { PREBUILT_PROJECTS } from "@/lib/prebuilt-data";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { ArrowLeft, ShoppingCart, Download, X } from "lucide-react";
+import { ArrowLeft, ShoppingCart, Download, X, Eye } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { BrandLogo } from "@/components/BrandLogo";
 import Footer from "@/components/Footer";
 import { HrReadmeSection } from "@/components/HrReadmeSection";
 import { SafeHtml } from "@/components/SafeHtml";
+import { ProjectPreviewModal } from "@/components/ProjectPreviewModal";
+import { getProjectShowcaseAvailability } from "@/lib/projects.functions";
 import {
   getStoredReferralAttribution,
   computeDiscountedPrice,
@@ -69,16 +71,18 @@ export const Route = createFileRoute("/projects/$slug")({
       faqs: p.faqs || [],
       zipUrl: p.zip_url || "",
     };
-    return { project: normalized };
+    const showcaseCheck = await getProjectShowcaseAvailability({ data: { slug: normalized.slug } }).catch(() => ({ available: false }));
+    return { project: normalized, hasShowcase: Boolean(showcaseCheck?.available) };
   },
   component: PublicProjectDetail,
 });
 
 function PublicProjectDetail() {
-  const { project } = Route.useLoaderData() as { project: any };
+  const { project, hasShowcase } = Route.useLoaderData() as { project: any; hasShowcase: boolean };
   const [activeScreenshot, setActiveScreenshot] = useState<string | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
   const [activeRefCode, setActiveRefCode] = useState<string | null>(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -305,6 +309,16 @@ function PublicProjectDetail() {
               <Button size="lg" className="w-full bg-gradient-primary shadow-elegant font-semibold" onClick={handleBuyClick}>
                 <ShoppingCart className="h-4 w-4 mr-2" /> Buy now
               </Button>
+              {hasShowcase && (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="w-full font-semibold border-slate-300 text-slate-900 hover:bg-slate-50"
+                  onClick={() => setPreviewOpen(true)}
+                >
+                  <Eye className="h-4 w-4 mr-2 text-primary" /> Live Preview
+                </Button>
+              )}
             </Card>
             <Card className="p-4 flex items-center gap-3 text-sm bg-slate-50/50">
               <Download className="h-5 w-5 text-primary" />
@@ -315,6 +329,19 @@ function PublicProjectDetail() {
       </main>
 
       <Footer />
+
+      <ProjectPreviewModal
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        slug={project.slug}
+        title={project.title}
+        priceLabel={`₹${
+          activeRefCode
+            ? computeDiscountedPrice(Number(project.price), "percentage", INFLUENCER_DISCOUNT_PERCENT).finalPrice
+            : project.price
+        }`}
+        onBuyClick={handleBuyClick}
+      />
 
       {/* Screenshot Lightbox Modal */}
       {activeScreenshot && (

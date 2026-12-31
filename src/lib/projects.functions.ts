@@ -1666,3 +1666,73 @@ export const adminDeleteCoupon = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { success: true };
   });
+
+// =====================================================================
+// Safe Read-Only Project Showcase Preview Functions
+// =====================================================================
+
+const SAFE_SLUG_REGEX = /^[a-zA-Z0-9_-]{2,160}$/;
+const PREVIEW_CSP_META =
+  '<meta http-equiv="Content-Security-Policy" content="default-src \'self\' \'unsafe-inline\' \'unsafe-eval\' data: blob:; img-src * data: blob:; style-src * \'unsafe-inline\'; font-src * data:; connect-src \'none\'; form-action \'none\';">';
+
+function enforcePreviewCsp(html: string): string {
+  if (!html) return "";
+  if (html.includes('http-equiv="Content-Security-Policy"')) return html;
+  if (/<head[^>]*>/i.test(html)) {
+    return html.replace(/<head[^>]*>/i, (m) => `${m}\n  ${PREVIEW_CSP_META}`);
+  }
+  return `${PREVIEW_CSP_META}\n${html}`;
+}
+
+export const getProjectShowcaseAvailability = createServerFn({ method: "GET" })
+  .validator((d: unknown) => z.object({ slug: z.string().min(1).max(180) }).parse(d))
+  .handler(async ({ data }) => {
+    const slug = data.slug.trim();
+    if (!SAFE_SLUG_REGEX.test(slug)) return { available: false };
+
+    try {
+      const serviceClient = getServiceSupabaseClient();
+      const targetName = `${slug}-showcase.html`;
+      const { data: files, error } = await serviceClient.storage
+        .from("uploads")
+        .list("previews", { limit: 10, search: targetName });
+
+      if (!error && Array.isArray(files) && files.some((f) => f.name === targetName)) {
+        return { available: true };
+      }
+      return { available: false };
+    } catch {
+      return { available: false };
+    }
+  });
+
+export const getProjectShowcasePreview = createServerFn({ method: "GET" })
+  .validator((d: unknown) => z.object({ slug: z.string().min(1).max(180) }).parse(d))
+  .handler(async ({ data }) => {
+    const slug = data.slug.trim();
+    if (!SAFE_SLUG_REGEX.test(slug)) {
+      return { available: false, html: null };
+    }
+
+    try {
+      const serviceClient = getServiceSupabaseClient();
+      const storagePath = `previews/${slug}-showcase.html`;
+      const { data: blob, error } = await serviceClient.storage.from("uploads").download(storagePath);
+
+      if (error || !blob) {
+        return { available: false, html: null };
+      }
+
+      const rawHtml = await blob.text();
+      if (!rawHtml || rawHtml.length < 50) {
+        return { available: false, html: null };
+      }
+
+      return {
+        available: true,
+        html: enforcePreviewCsp(rawHtml),
+      };
+    } catch {
+      return { available: false, html: null };
+    }
+  });
