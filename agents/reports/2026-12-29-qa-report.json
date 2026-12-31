@@ -1,0 +1,154 @@
+{
+  "agent": "Agent 1 — Website QA & Security Tester",
+  "date": "2026-12-29",
+  "generatedAt": "29/12/2026, 5:02:10 pm IST",
+  "siteUrl": "https://www.projectbyai.com",
+  "overallStatus": "FAIL",
+  "buildResult": {
+    "ok": true,
+    "skipped": false,
+    "summary": "vite client + SSR Nitro build succeeded (0 errors)"
+  },
+  "missingJsxImports": [],
+  "securityFindings": [],
+  "httpResults": [
+    {
+      "route": "/",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/projects",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/contributor",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/contact",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/blog",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/admin",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/privacy",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/terms-and-condition",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    },
+    {
+      "route": "/refund",
+      "status": 200,
+      "ok": true,
+      "hasRouterError": false
+    }
+  ],
+  "dbHealth": {
+    "ok": false,
+    "projectCount": 0,
+    "publishedCount": 0,
+    "pendingApprovalCount": 0,
+    "contactQueryCount": 0,
+    "schemaWarnings": [],
+    "error": "Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in environment."
+  },
+  "e2e": {
+    "executed": true,
+    "pages": [
+      {
+        "name": "Homepage",
+        "path": "/",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {
+          "hasFooterContactEmail": false,
+          "hasHeroSearchInput": true,
+          "faqToggleWorks": true
+        }
+      },
+      {
+        "name": "Projects Library",
+        "path": "/projects",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {}
+      },
+      {
+        "name": "Contributor Hub",
+        "path": "/contributor",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {
+          "noReferenceError": true,
+          "has70PercentCommission": true,
+          "hasNo90PercentLeak": true,
+          "hasAuthInputs": true
+        }
+      },
+      {
+        "name": "Contact Us",
+        "path": "/contact",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {
+          "hasGmail": true,
+          "hasContactEmail": true,
+          "hasFormInputs": true
+        }
+      },
+      {
+        "name": "Admin Portal",
+        "path": "/admin",
+        "ok": true,
+        "pageErrors": [],
+        "consoleErrorCount": 0,
+        "brokenImageCount": 0,
+        "brokenImages": [],
+        "fieldChecks": {
+          "hasLoginInputs": true
+        }
+      }
+    ]
+  },
+  "codeReview": {
+    "recentCommits": "commit f1d43f52e85ad1a6c2d57242df0a1b6a3cec966f\nAuthor: projectbyai-ceo-agent[bot] <contact@projectbyai.com>\nDate:   Mon Dec 28 12:13:01 2026 +0000\n\n    chore(agents): daily 9AM IST 4-agent CEO report & verified updates\n\n agents/reports/2026-12-28-dev-report.json     |   8 +\n agents/reports/2026-12-28-dev-report.md       |   7 +\n agents/reports/2026-12-28-qa-report.json      | 154 +++++++\n agents/reports/2026-12-28-qa-report.md        |  82 ++++\n agents/reports/2026-12-28-seo-report.json     | 626 ++++++++++++++++++++++++++\n agents/reports/2026-12-28-seo-report.md       |  76 ++++\n agents/reports/daily/2026-12-28-ceo-report.md |  26 ++\n agents/state/ceo-plan.json                    |   4 +-\n 8 files changed, 981 insertions(+), 2 deletions(-)\n\ncommit b18684077da4a5609d8710075e7a55c43757b9d7\nAuthor: projectbyai-ceo-agent[bot] <contact@projectbyai.com>\nDate:   Sun Dec 27 10:40:43 2026 +0000\n\n    chore(agents): daily 9AM IST 4-agent CEO report & verified updates\n\n agents/reports/2026-12-27-dev-report.json     |   8 +\n agents/reports/2026-12-27-dev-report.md       |   7 +\n agents/reports/2026-12-27-qa-report.json      | 154 +++++++\n agents/reports/2026-12-27-qa-report.md        |  82 ++++\n agents/reports/2026-12-27-seo-report.json     | 626 ++++++++++++++++++++++++++\n agents/reports/2026-12-27-seo-report.md       |  76 ++++\n agents/reports/daily/2026-12-27-ceo-report.md |  26 ++\n agents/state/ceo-plan.json                    |   4 +-\n 8 files changed, 981 insertions(+), 2 deletions(-)\n\ncommit bc28283dd7160a0c573a57d1e8cc93f4bdbd4f17\nAuthor: projectbyai-ceo-agent[bot] <contact@projectbyai.com>\nDate:   Sat Dec 26 10:32:02 2026 +0000\n\n    chore(agents): daily 9AM IST 4-agent CEO report & verified updates\n\n agents/reports/2026-12-26-dev-report.json     |   8 +\n agents/reports/2026-12-26-dev-report.md       |   7 +\n agents/reports/2026-12-26-qa-report.json      | 154 +++++++\n agents/reports/2026-12-26-qa-report.md        |  82 ++++\n agents/reports/2026-12-26-seo-report.json     | 626 ++++++++++++++++++++++++++\n agents/reports/2026-12-26-seo-report.md       |  76 ++++\n agents/reports/daily/2026-12-26-ceo-report.md |  26 ++\n agents/state/ceo-plan.json                    |   4 +-\n 8 files changed, 981 insertions(+), 2 deletions(-)",
+    "workingTree": "M agents/state/ceo-plan.json\n M public/sitemap.xml\n?? agents/reports/2026-12-29-dev-report.json\n?? agents/reports/2026-12-29-dev-report.md\n?? agents/reports/2026-12-29-seo-report.json\n?? agents/reports/2026-12-29-seo-report.md",
+    "aiReview": "No pending code diff to AI-review."
+  }
+}

@@ -1,0 +1,653 @@
+{
+  "agent": "Agent 6 — Daily SEO Expert (Technical, On-Page, Schema, AEO/GEO)",
+  "date": "2026-12-20",
+  "generatedAt": "20/12/2026, 3:12:25 pm IST",
+  "skillLoaded": true,
+  "siteUrl": "https://www.projectbyai.com",
+  "seoHealthScore": 76,
+  "crawlSummary": {
+    "pagesCrawled": 27,
+    "sitemapUrlCount": 28,
+    "robotsStatus": 200,
+    "llmsTxtPresent": true,
+    "ruleIssueCount": 3
+  },
+  "ruleIssues": [
+    {
+      "issue": "Homepage missing Organization & WebSite JSON-LD structured data",
+      "url": "https://www.projectbyai.com/",
+      "priority": "HIGH",
+      "assignedRole": "agent_3_developer",
+      "targetFiles": [
+        "src/routes/index.tsx"
+      ],
+      "fix": "Add valid Organization + WebSite (SearchAction) JSON-LD schema and FAQPage schema aligned with the visible FAQ accordion on the homepage."
+    },
+    {
+      "issue": "1 image(s) missing descriptive alt text",
+      "url": "https://www.projectbyai.com/blog/Top-10",
+      "priority": "MEDIUM",
+      "assignedRole": "agent_3_developer",
+      "targetFiles": [
+        "src/routes/index.tsx",
+        "src/routes/projects.index.tsx"
+      ],
+      "fix": "Add meaningful descriptive alt attributes on every <img> tag."
+    },
+    {
+      "issue": "1 image(s) missing descriptive alt text",
+      "url": "https://www.projectbyai.com/blog/Top%2010%20Chatbot%20Project%20Ideas%20for%20WhatsApp%2C%20Websites%20%26%20Social%20Media",
+      "priority": "MEDIUM",
+      "assignedRole": "agent_3_developer",
+      "targetFiles": [
+        "src/routes/index.tsx",
+        "src/routes/projects.index.tsx"
+      ],
+      "fix": "Add meaningful descriptive alt attributes on every <img> tag."
+    }
+  ],
+  "pages": [
+    {
+      "url": "https://www.projectbyai.com/",
+      "pathname": "/",
+      "status": 200,
+      "elapsedMs": 899,
+      "title": "Projectbyai — Verified Academic & Final-Year Projects",
+      "titleLength": 53,
+      "descriptionLength": 132,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 774,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/projects",
+      "pathname": "/projects",
+      "status": 200,
+      "elapsedMs": 90,
+      "title": "Project Library — projectbyAI",
+      "titleLength": 29,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 75,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/contributor",
+      "pathname": "/contributor",
+      "status": 200,
+      "elapsedMs": 117,
+      "title": "Contributor Hub — projectbyAI",
+      "titleLength": 29,
+      "descriptionLength": 113,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 1055,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/contact",
+      "pathname": "/contact",
+      "status": 200,
+      "elapsedMs": 96,
+      "title": "Contact Us — projectbyAI",
+      "titleLength": 24,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 88,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/blog",
+      "pathname": "/blog",
+      "status": 200,
+      "elapsedMs": 127,
+      "title": "Blog — ScholarBuild",
+      "titleLength": 19,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 66,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/privacy",
+      "pathname": "/privacy",
+      "status": 200,
+      "elapsedMs": 86,
+      "title": "Privacy Policy — projectbyAI",
+      "titleLength": 28,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 967,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/terms-and-condition",
+      "pathname": "/terms-and-condition",
+      "status": 200,
+      "elapsedMs": 69,
+      "title": "Terms and Conditions — projectbyAI",
+      "titleLength": 34,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 623,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/refund",
+      "pathname": "/refund",
+      "status": 200,
+      "elapsedMs": 67,
+      "title": "Refund Policy — projectbyAI",
+      "titleLength": 27,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 510,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/linkedin-extension",
+      "pathname": "/linkedin-extension",
+      "status": 200,
+      "elapsedMs": 75,
+      "title": "LinkedIn Automation Chrome Extension — People, Company & HR Search | projectbyAI",
+      "titleLength": 80,
+      "descriptionLength": 187,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 932,
+      "missingAlt": 0,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/Cursor-Control-with-Hand-Gestures",
+      "pathname": "/projects/Cursor-Control-with-Hand-Gestures",
+      "status": 200,
+      "elapsedMs": 1382,
+      "title": "Cursor Control with Hand Gestures - Python & OpenCV Project",
+      "titleLength": 59,
+      "descriptionLength": 162,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 616,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/library-management-system",
+      "pathname": "/projects/library-management-system",
+      "status": 200,
+      "elapsedMs": 777,
+      "title": "Library Management System - Java & MySQL Project with Source Code",
+      "titleLength": 65,
+      "descriptionLength": 164,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 491,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/hr-management-system",
+      "pathname": "/projects/hr-management-system",
+      "status": 200,
+      "elapsedMs": 759,
+      "title": "HR Management System — projectbyAI",
+      "titleLength": 34,
+      "descriptionLength": 542,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 746,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/smart-ats-resume-matcher-job-application-tracker",
+      "pathname": "/projects/smart-ats-resume-matcher-job-application-tracker",
+      "status": 200,
+      "elapsedMs": 752,
+      "title": "Smart ATS Resume Analyzer & Job Application Tracker — projectbyAI",
+      "titleLength": 65,
+      "descriptionLength": 842,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 2,
+      "wordCount": 643,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/finguard-expense-fraud-portal",
+      "pathname": "/projects/finguard-expense-fraud-portal",
+      "status": 200,
+      "elapsedMs": 758,
+      "title": "FinGuard Microservice Expense and Fraud Alert Portal — projectbyAI",
+      "titleLength": 66,
+      "descriptionLength": 134,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 568,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/geartwin-mechanical-maintenance",
+      "pathname": "/projects/geartwin-mechanical-maintenance",
+      "status": 200,
+      "elapsedMs": 312,
+      "title": "GearTwin Mechanical Predictive Maintenance Portal with ML RUL and BOM — projectbyAI",
+      "titleLength": 83,
+      "descriptionLength": 141,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 632,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/campusride-shuttle-seat-portal",
+      "pathname": "/projects/campusride-shuttle-seat-portal",
+      "status": 200,
+      "elapsedMs": 671,
+      "title": "CampusRide Smart Shuttle Seat Allocation and Digital QR Pass Portal — projectbyAI",
+      "titleLength": 81,
+      "descriptionLength": 146,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 595,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/smart-ats-job-tracker",
+      "pathname": "/projects/smart-ats-job-tracker",
+      "status": 200,
+      "elapsedMs": 297,
+      "title": "Smart ATS Resume Matcher and Job Application Tracker in Python — projectbyAI",
+      "titleLength": 76,
+      "descriptionLength": 128,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 582,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/signalguard-rf-triage-portal",
+      "pathname": "/projects/signalguard-rf-triage-portal",
+      "status": 200,
+      "elapsedMs": 684,
+      "title": "SignalGuard Telecom RF Link Fault Triage Portal and Agentic AI — projectbyAI",
+      "titleLength": 76,
+      "descriptionLength": 139,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 628,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/gridpulse-microgrid-ev-scheduler",
+      "pathname": "/projects/gridpulse-microgrid-ev-scheduler",
+      "status": 200,
+      "elapsedMs": 732,
+      "title": "GridPulse Smart Microgrid and EV Charging Scheduler with Agentic AI — projectbyAI",
+      "titleLength": 81,
+      "descriptionLength": 155,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 884,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/citeguard-local-citation-rag",
+      "pathname": "/projects/citeguard-local-citation-rag",
+      "status": 200,
+      "elapsedMs": 730,
+      "title": "CiteGuard Local Citation RAG Workspace — projectbyAI",
+      "titleLength": 52,
+      "descriptionLength": 134,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 683,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/smart-campus-energy-monitor",
+      "pathname": "/projects/smart-campus-energy-monitor",
+      "status": 200,
+      "elapsedMs": 745,
+      "title": "VoltPulse Smart Campus Energy and Carbon Footprint IoT Monitor — projectbyAI",
+      "titleLength": 76,
+      "descriptionLength": 127,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 648,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/structsafe-civil-beam-boq-ml",
+      "pathname": "/projects/structsafe-civil-beam-boq-ml",
+      "status": 200,
+      "elapsedMs": 710,
+      "title": "StructSafe Civil Beam Load BOQ and Concrete Mix Estimator — projectbyAI",
+      "titleLength": 71,
+      "descriptionLength": 139,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 599,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/mediqueue-clinic-token-manager",
+      "pathname": "/projects/mediqueue-clinic-token-manager",
+      "status": 200,
+      "elapsedMs": 314,
+      "title": "MediQueue Clinic Token, Prescription & Doctor Slot Manager — projectbyAI",
+      "titleLength": 72,
+      "descriptionLength": 137,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 556,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/projects/sitepulse-civil-dotnet-portal",
+      "pathname": "/projects/sitepulse-civil-dotnet-portal",
+      "status": 200,
+      "elapsedMs": 730,
+      "title": "SitePulse Civil Construction Management and Material Ledger Portal with FastAPI — projectbyAI",
+      "titleLength": 93,
+      "descriptionLength": 148,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 752,
+      "missingAlt": 0,
+      "schemas": [
+        {
+          "valid": true,
+          "types": [
+            "Product"
+          ]
+        }
+      ]
+    },
+    {
+      "url": "https://www.projectbyai.com/blog/Top-10",
+      "pathname": "/blog/Top-10",
+      "status": 200,
+      "elapsedMs": 765,
+      "title": "Blog Article — ScholarBuild",
+      "titleLength": 27,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 3,
+      "wordCount": 171,
+      "missingAlt": 1,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/blog/Top%2010%20Chatbot%20Project%20Ideas%20for%20WhatsApp%2C%20Websites%20%26%20Social%20Media",
+      "pathname": "/blog/Top%2010%20Chatbot%20Project%20Ideas%20for%20WhatsApp%2C%20Websites%20%26%20Social%20Media",
+      "status": 200,
+      "elapsedMs": 681,
+      "title": "Blog Article — ScholarBuild",
+      "titleLength": 27,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 1,
+      "wordCount": 664,
+      "missingAlt": 1,
+      "schemas": []
+    },
+    {
+      "url": "https://www.projectbyai.com/blog/generative-engine-optimization-how-to-dominate-ai-search-engines-and-drive-business-growth",
+      "pathname": "/blog/generative-engine-optimization-how-to-dominate-ai-search-engines-and-drive-business-growth",
+      "status": 200,
+      "elapsedMs": 290,
+      "title": "Blog Article — ScholarBuild",
+      "titleLength": 27,
+      "descriptionLength": 125,
+      "hasCanonical": true,
+      "hasOgTags": true,
+      "h1Count": 2,
+      "wordCount": 1031,
+      "missingAlt": 0,
+      "schemas": []
+    }
+  ],
+  "aiAudit": {
+    "seoHealthScore": 76,
+    "executiveSummary": "Deterministic technical & on-page SEO crawl completed across all live routes. Top priorities are adding canonical tags across routes, adding Organization/WebSite/FAQPage JSON-LD schema on the homepage, hardening robots.txt for /dashboard & /admin, and publishing /llms.txt for AI/GEO search.",
+    "pageOptimisations": [],
+    "keywordOpportunities": [
+      {
+        "keyword": "final year engineering projects with source code and report",
+        "intent": "Transactional",
+        "opportunityNote": "Qualitative estimate — core buyer intent query for homepage & /projects",
+        "targetPage": "/"
+      },
+      {
+        "keyword": "python flask projects with source code download",
+        "intent": "Transactional",
+        "opportunityNote": "Qualitative estimate — aligns with ₹49 Python/Flask project catalog",
+        "targetPage": "/projects"
+      },
+      {
+        "keyword": "sell college projects online earn money india",
+        "intent": "Commercial",
+        "opportunityNote": "Qualitative estimate — aligns with 70% royalty Contributor Hub",
+        "targetPage": "/contributor"
+      }
+    ],
+    "competitorAndContentStrategy": {
+      "contentGapsAndTopics": [
+        "Unique dynamic <title> and <meta description> per /blog/$slug article (currently all blogs share generic metadata)",
+        "Keep project meta descriptions concise (~145-160 chars) on /projects/$slug"
+      ],
+      "aeoGeoLlmActions": [
+        "Publish /llms.txt at site root with clean ProjectbyAI catalog overview and entity links",
+        "Add Organization, WebSite, and FAQPage JSON-LD schema on homepage"
+      ],
+      "offPageEthicalActions": [
+        "Verify domain in Google Search Console and submit https://www.projectbyai.com/sitemap.xml"
+      ]
+    },
+    "roadmap": {
+      "day30": [
+        "Add canonical URLs site-wide",
+        "Publish /llms.txt & Organization/WebSite/FAQPage JSON-LD",
+        "Update robots.txt"
+      ],
+      "day60": [
+        "Add unique per-post titles/descriptions & BlogPosting schema across all /blog posts",
+        "Audit image alt tags across blogs"
+      ],
+      "day90": [
+        "Build stream-wise landing hubs (CSE, IT, AI/ML, IoT, Civil, Mechanical) & internal linking matrix"
+      ]
+    },
+    "ceoTaskAssignments": [
+      {
+        "id": "SEO-AUTO-1",
+        "title": "Homepage missing Organization & WebSite JSON-LD structured data",
+        "priority": "HIGH",
+        "assignedTo": "agent_3_developer",
+        "targetFiles": [
+          "src/routes/index.tsx"
+        ],
+        "affectedUrl": "https://www.projectbyai.com/",
+        "whyItMatters": "Detected automatically during live technical/on-page SEO audit on https://www.projectbyai.com/.",
+        "description": "Add valid Organization + WebSite (SearchAction) JSON-LD schema and FAQPage schema aligned with the visible FAQ accordion on the homepage."
+      },
+      {
+        "id": "SEO-AUTO-2",
+        "title": "1 image(s) missing descriptive alt text",
+        "priority": "MEDIUM",
+        "assignedTo": "agent_3_developer",
+        "targetFiles": [
+          "src/routes/index.tsx",
+          "src/routes/projects.index.tsx"
+        ],
+        "affectedUrl": "https://www.projectbyai.com/blog/Top-10",
+        "whyItMatters": "Detected automatically during live technical/on-page SEO audit on https://www.projectbyai.com/blog/Top-10.",
+        "description": "Add meaningful descriptive alt attributes on every <img> tag."
+      },
+      {
+        "id": "SEO-AUTO-3",
+        "title": "1 image(s) missing descriptive alt text",
+        "priority": "MEDIUM",
+        "assignedTo": "agent_3_developer",
+        "targetFiles": [
+          "src/routes/index.tsx",
+          "src/routes/projects.index.tsx"
+        ],
+        "affectedUrl": "https://www.projectbyai.com/blog/Top%2010%20Chatbot%20Project%20Ideas%20for%20WhatsApp%2C%20Websites%20%26%20Social%20Media",
+        "whyItMatters": "Detected automatically during live technical/on-page SEO audit on https://www.projectbyai.com/blog/Top%2010%20Chatbot%20Project%20Ideas%20for%20WhatsApp%2C%20Websites%20%26%20Social%20Media.",
+        "description": "Add meaningful descriptive alt attributes on every <img> tag."
+      }
+    ]
+  }
+}
